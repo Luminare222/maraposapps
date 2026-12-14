@@ -1,0 +1,3922 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mara Pos — Aplikasi Kasir & Pembukuan Android Offline UMKM</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- React 18 & Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Firebase Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      getDocs,
+      getDoc,
+      onSnapshot,
+      increment
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    window.__FIREBASE_SDK__ = {
+      initializeApp,
+      getAuth,
+      signInAnonymously,
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      getDocs,
+      getDoc,
+      onSnapshot,
+      increment
+    };
+    window.dispatchEvent(new Event("firebase-sdk-ready"));
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: #0A0406;
+      color: #FAF5F6;
+      overflow-x: hidden;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes floatRibbon {
+      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+      50% { transform: translateY(-14px) rotate(1.5deg) scale(1.015); }
+    }
+
+    @keyframes orbitSwirl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes orbitSwirlReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes shimmerFlow {
+      0% { stroke-dashoffset: 1200; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    @keyframes scrollDrop {
+      0% { transform: translateY(-100%); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(220%); opacity: 0; }
+    }
+
+    .animate-spin-slow {
+      animation: spinSlow 20s linear infinite;
+    }
+
+    .animate-ribbon {
+      animation: floatRibbon 9s ease-in-out infinite;
+    }
+
+    .animate-orbit-swirl {
+      transform-origin: 410px 330px;
+      animation: orbitSwirl 28s linear infinite;
+    }
+
+    .animate-orbit-swirl-reverse {
+      transform-origin: 410px 330px;
+      animation: orbitSwirlReverse 22s linear infinite;
+    }
+
+    .animate-shimmer-flow {
+      stroke-dasharray: 220 980;
+      animation: shimmerFlow 7s linear infinite;
+    }
+
+    .animate-scroll-drop {
+      animation: scrollDrop 2.4s ease-in-out infinite;
+    }
+
+    /* Transisi gulir halus tanpa terpotong */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0406;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #590D22;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #881337;
+    }
+  </style>
+</head>
+<body class="bg-[#0A0406] text-[#FAF5F6] antialiased selection:bg-rose-700 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // ========================================================================
+    // 1. KONFIGURASI FIREBASE (TEMPELKAN API KEY BARU ANDA DI SINI)
+    // ========================================================================
+    const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC5hYV0lIb0B7_5nbd1Ujq5vUguttD-bwA",
+  authDomain: "maraposapps.firebaseapp.com",
+  projectId: "maraposapps",
+  storageBucket: "maraposapps.firebasestorage.app",
+  messagingSenderId: "408433246733",
+  appId: "1:408433246733:web:f95baff12683c87b664b44",
+    };
+
+    const IS_FIREBASE_CONFIGURED = Boolean(
+      FIREBASE_CONFIG.apiKey &&
+      FIREBASE_CONFIG.apiKey.trim() !== "" &&
+      FIREBASE_CONFIG.projectId &&
+      FIREBASE_CONFIG.projectId.trim() !== ""
+    );
+
+    const NAMESPACE_ID = FIREBASE_CONFIG.projectId || "marapos-local";
+
+    // ========================================================================
+    // 2. DATA PROFIL BRAND "MARA POS" & PENGATURAN UI BAWAAN
+    // ========================================================================
+    const DEFAULT_BRAND_CONFIG = {
+      brandName: "Mara Pos",
+      brandLogoUrl: "",
+      badgeText: "Aplikasi Kasir & Pembukuan Android 100% Offline",
+      heroTitleLine1: "Kasir praktis per jenis usaha.",
+      heroTitleLine2: "Lancar tanpa kuota internet.",
+      heroSubtitle:
+        "Setiap jenis usaha punya kebutuhan berbeda. Mara Pos hadir dengan aplikasi kasir khusus sesuai bidang bisnis Anda, tampilan seragam yang mudah dipelajari, dan data tersimpan aman di perangkat sendiri.",
+      ctaPrimaryText: "Unduh Aplikasi",
+      ctaSecondaryText: "Lihat Daftar Harga",
+      playButtonLabel: "DEMO & PANDUAN • MARA POS • ",
+      showreelTitle: "Cara Kerja Mara Pos Offline",
+      showreelVideoUrl: "",
+      showreelDesc:
+        "Mara Pos bekerja 100% lokal di perangkat Android Anda (HP atau Tablet). Semua data tersimpan di memori perangkat dan otomatis dicadangkan dalam 1 file .zip di folder /Download/Mara Pos/ setiap kali ada perubahan transaksi.",
+
+      // Section 01: Keunggulan
+      sec1Tag: "KENAPA MARA POS",
+      sec1TitleLine1: "Dirancang khusus sesuai",
+      sec1TitleLine2: "kebutuhan usaha Anda",
+      sec1Desc:
+        "Bukan satu aplikasi umum yang dipaksakan untuk semua bisnis. Antarmuka antar-produk dibuat seragam agar pemilik maupun kasir langsung paham sejak hari pertama.",
+      pillar1Title: "100% Offline & Data Aman",
+      pillar1Desc:
+        "Seluruh transaksi, stok, dan laporan tersimpan langsung di HP atau Tablet Android Anda tanpa butuh internet maupun server online.",
+      pillar2Title: "Backup 1 File Realtime",
+      pillar2Desc:
+        "Setiap perubahan data langsung dicadangkan otomatis ke 1 file .zip di folder /Download/Mara Pos/ agar mudah dipulihkan kapan saja.",
+      pillar3Title: "Hak Akses Kasir Fleksibel",
+      pillar3Desc:
+        "Pemilik usaha bebas membatasi menu apa saja yang boleh dibuka kasir serta membatasi izin edit, hapus data, maupun Void.",
+
+      // Metrics Strip
+      metric1Value: "100%",
+      metric1Label: "Berjalan Tanpa Internet",
+      metric2Value: "1 File",
+      metric2Label: "Backup Otomatis (.zip)",
+      metric3Value: "HP & Tab",
+      metric3Label: "Cetak Struk Bluetooth & LAN",
+      metric4Label: "Total Unduhan Aplikasi",
+
+      // Section 02: Tampilan HP & Layar Kustom
+      sec2Tag: "TAMPILAN APLIKASI",
+      sec2TitleLine1: "Satu standar tampilan,",
+      sec2TitleLine2: "fitur pas untuk setiap bisnis",
+      sec2Desc:
+        "Nyaman digunakan di layar HP maupun Tablet Android. Mendukung cetak struk melalui printer thermal Bluetooth, Wi-Fi/LAN, maupun sistem cetak bawaan Android.",
+      sec2PhoneMode: "custom_image", // 'custom_image' | 'brand_logo' | 'app_preview'
+      sec2PhoneImageUrl:
+        "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=80",
+      sec2PhoneCaption: "Antarmuka Kasir Cepat & Ringan",
+      catalogEyebrow: "Katalog Resmi Mara Pos",
+      catalogTitle: "Unduh Aplikasi Kasir",
+
+      // Section 03: Price List
+      sec3Tag: "LISENSI & HARGA",
+      sec3Title: "Pilih paket 1, 3, 6 bulan atau lifetime",
+      sec3Desc:
+        "Aktivasi lisensi offline menggunakan kode unik per perangkat tanpa perlu login akun online.",
+
+      // Section 04: Kontak Admin
+      sec4Tag: "BANTUAN & PEMESANAN",
+      sec4Title: "Konsultasi jenis usaha atau pesan kode lisensi",
+      sec4Desc:
+        "Hubungi admin Mara Pos untuk bantuan pemilihan aplikasi sesuai bidang usaha, panduan printer thermal, atau pemesanan kode aktivasi.",
+
+      // Kontak & Keamanan
+      whatsappNumber: "6281234567890",
+      telegramUsername: "marapos_official",
+      supportEmail: "admin@marapos.id",
+      officeAddress: "Indonesia • Layanan Dukungan Online UMKM",
+      operationalHours: "Setiap Hari, 08.00 – 21.00 WIB",
+      adminPin: "2026"
+    };
+
+    const INITIAL_APPS = [
+      {
+        id: "marapos-toko-warung",
+        name: "Mara Pos Toko & Warung",
+        tagline: "Kasir & pembukuan khusus toko kelontong, warung sembako, dan minimarket",
+        description:
+          "Dirancang khusus untuk transaksi barang harian dengan cepat. Mendukung scan barcode lewat kamera HP maupun scanner Bluetooth, pengaturan harga eceran & grosir, pencatatan stok masuk-keluar, catatan hutang pelanggan, serta laporan laba rugi bersih secara offline di perangkat Anda.",
+        version: "v2.4.0",
+        platform: "Android",
+        fileSize: "28.5 MB",
+        downloads: 8420,
+        iconUrl:
+          "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80",
+        galleryUrls: [
+          "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=1200&q=80"
+        ],
+        downloadUrl: "https://marapos.id/download/marapos-toko-v2.4.0.apk",
+        changelog:
+          "• Penambahan fitur harga bertingkat (eceran & grosir)\n• Backup otomatis 1 file .zip ke folder /Download/Mara Pos/\n• Dukungan printer thermal Bluetooth 58mm & 80mm\n• Pengaturan pembatasan izin hapus/void untuk akun kasir",
+        createdAt: 1734000000000
+      },
+      {
+        id: "marapos-kafe-resto",
+        name: "Mara Pos Kafe & Resto",
+        tagline: "Kasir khusus kedai kopi, rumah makan, warung makan, dan usaha kuliner",
+        description:
+          "Memudahkan pencatatan pesanan makan di tempat (dine-in) maupun bungkus (take-away). Dilengkapi pilihan nomor meja, catatan tambahan pesanan (seperti level pedas atau es), tahan pesanan sementara, cetak struk dapur via Bluetooth atau Wi-Fi/LAN, serta laporan menu terlaris.",
+        version: "v2.3.1",
+        platform: "Android",
+        fileSize: "30.2 MB",
+        downloads: 6190,
+        iconUrl:
+          "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?auto=format&fit=crop&w=300&q=80",
+        galleryUrls: [
+          "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80"
+        ],
+        downloadUrl: "https://marapos.id/download/marapos-resto-v2.3.1.apk",
+        changelog:
+          "• Tampilan khusus layar Tablet Android lanskap & HP potret\n• Cetak pesanan ke printer Wi-Fi/LAN dapur\n• Fitur simpan pesanan sementara (Hold Bill)\n• Pembatasan hak akses kasir untuk pembatalan transaksi",
+        createdAt: 1733900000000
+      },
+      {
+        id: "marapos-jasa-bengkel",
+        name: "Mara Pos Jasa & Bengkel",
+        tagline: "Kasir & pembukuan khusus bengkel motor/mobil, laundry, barbershop & jasa",
+        description:
+          "Membantu mencatat transaksi layanan jasa sekaligus penjualan suku cadang atau perlengkapan dalam satu nota. Mendukung pencatatan nama pelanggan, nomor kendaraan atau status pengerjaan, komisi mekanik/karyawan, serta riwayat servis tanpa perlu koneksi internet.",
+        version: "v2.1.0",
+        platform: "Android",
+        fileSize: "26.8 MB",
+        downloads: 4350,
+        iconUrl:
+          "https://images.unsplash.com/photo-1557672172-298e090bd0f1?auto=format&fit=crop&w=300&q=80",
+        galleryUrls: [
+          "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?auto=format&fit=crop&w=1200&q=80",
+          "https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?auto=format&fit=crop&w=1200&q=80"
+        ],
+        downloadUrl: "https://marapos.id/download/marapos-jasa-v2.1.0.apk",
+        changelog:
+          "• Gabungan item jasa dan stok barang dalam satu struk\n• Pencarian riwayat transaksi berdasarkan nama atau nomor nota\n• Pemulihan data 1 klik dari file backup di folder Download",
+        createdAt: 1733800000000
+      }
+    ];
+
+    const INITIAL_PRICING = [
+      {
+        id: "plan-1-bulan",
+        name: "Paket 1 Bulan",
+        subtitle: "Lisensi aktif 30 hari untuk 1 perangkat HP atau Tablet Android",
+        price: "Rp 35.000",
+        period: "/ 1 bulan",
+        badge: "",
+        highlighted: false,
+        specialFeatureTitle: "Spesial Fitur 1 Bulan",
+        specialFeatureDesc:
+          "Aktivasi cepat dengan kode unik perangkat dan langsung membuka seluruh fitur transaksi tanpa batas.",
+        features: [
+          "Berjalan 100% offline tanpa kuota internet",
+          "Backup otomatis 1 file (.zip) di folder Download",
+          "Cetak struk printer Bluetooth, Wi-Fi/LAN & Android",
+          "Pengaturan hak akses kasir (batasi edit, hapus & void)"
+        ],
+        ctaText: "Pesan Paket 1 Bulan",
+        orderOrder: 1
+      },
+      {
+        id: "plan-3-bulan",
+        name: "Paket 3 Bulan",
+        subtitle: "Lisensi aktif 90 hari dengan biaya bulanan lebih ringan",
+        price: "Rp 95.000",
+        period: "/ 3 bulan",
+        badge: "Hemat",
+        highlighted: false,
+        specialFeatureTitle: "Spesial Fitur 3 Bulan",
+        specialFeatureDesc:
+          "Lebih hemat dibanding perpanjangan bulanan, dilengkapi panduan pengaturan kategori produk & struk usaha.",
+        features: [
+          "Berjalan 100% offline tanpa kuota internet",
+          "Backup otomatis 1 file (.zip) setiap perubahan data",
+          "Mendukung tampilan HP & Tablet Android",
+          "Bantuan konsultasi pengaturan via WhatsApp & Telegram"
+        ],
+        ctaText: "Pesan Paket 3 Bulan",
+        orderOrder: 2
+      },
+      {
+        id: "plan-6-bulan",
+        name: "Paket 6 Bulan",
+        subtitle: "Lisensi aktif 180 hari untuk operasional usaha jangka menengah",
+        price: "Rp 175.000",
+        period: "/ 6 bulan",
+        badge: "",
+        highlighted: false,
+        specialFeatureTitle: "Spesial Fitur 6 Bulan",
+        specialFeatureDesc:
+          "Masa aktif panjang 6 bulan penuh dengan pendampingan pemulihan data jika berganti perangkat Android.",
+        features: [
+          "Berjalan 100% offline tanpa biaya server",
+          "Transaksi, stok barang & laporan laba rugi lengkap",
+          "Kontrol penuh izin menu admin & akun kasir",
+          "Prioritas bantuan teknis selama masa aktif"
+        ],
+        ctaText: "Pesan Paket 6 Bulan",
+        orderOrder: 3
+      },
+      {
+        id: "plan-lifetime",
+        name: "Paket Lifetime",
+        subtitle: "1 kali bayar untuk pemakaian permanen selamanya",
+        price: "Rp 299.000",
+        period: "1x bayar permanen",
+        badge: "Paling Diminati",
+        highlighted: true,
+        specialFeatureTitle: "Spesial Fitur Lifetime",
+        specialFeatureDesc:
+          "Bebas biaya perpanjangan bulanan selamanya + gratis pembaruan fitur versi terbaru sesuai jenis usaha Anda.",
+        features: [
+          "Aktif permanen tanpa batas waktu di perangkat Anda",
+          "Berjalan 100% offline tanpa perlu login online",
+          "Backup 1 file (.zip) realtime & pemulihan mudah",
+          "Mendukung semua printer thermal Bluetooth & LAN",
+          "Dukungan penuh langsung dari tim Mara Pos"
+        ],
+        ctaText: "Pesan Paket Lifetime",
+        orderOrder: 4
+      }
+    ];
+
+    // ========================================================================
+    // 3. IKON LOGO "M" MARA POS & IKON SVG SERAGAM TEMA BURGUNDY
+    // ========================================================================
+    function MaraLogoMark({ className = "w-6 h-6" }) {
+      return (
+        <svg viewBox="0 0 120 96" fill="none" className={className}>
+          <defs>
+            <linearGradient id="maraMiniShadow" x1="12" y1="78" x2="104" y2="18" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#590D22" />
+              <stop offset="50%" stopColor="#881337" />
+              <stop offset="100%" stopColor="#4C0519" />
+            </linearGradient>
+            <linearGradient id="maraMiniFace" x1="10" y1="68" x2="108" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#9F1239" />
+              <stop offset="45%" stopColor="#E11D48" />
+              <stop offset="100%" stopColor="#BE123C" />
+            </linearGradient>
+            <linearGradient id="maraMiniHighlight" x1="18" y1="64" x2="96" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#FFE4E6" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#FB7185" stopOpacity="0.8" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M22 50 C10 66, 20 82, 34 68 C44 58, 49 26, 57 26 C63 26, 53 60, 60 66 C68 72, 82 20, 92 18 C100 16, 80 68, 90 76 C96 81, 106 76, 112 70"
+            stroke="url(#maraMiniShadow)"
+            strokeWidth="16"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M22 48 C11 64, 21 79, 34 65 C44 55, 49 24, 57 24 C63 24, 53 58, 60 64 C68 70, 82 18, 92 16 C100 14, 80 66, 90 74 C96 79, 106 74, 112 68"
+            stroke="url(#maraMiniFace)"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M20 53 C14 66, 23 76, 35 63 C45 53, 49 23, 56 23 C62 23, 54 56, 61 62 C69 68, 82 17, 92 15 C98 14, 81 64, 90 72"
+            stroke="url(#maraMiniHighlight)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    }
+
+    function WhatsAppIcon({ className = "w-4 h-4" }) {
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+          <path d="M12.031 2C6.51 2 2.022 6.486 2.022 12.008c0 1.763.46 3.485 1.335 5.002L2 22l5.12-1.342a9.97 9.97 0 0 0 4.911 1.292h.004c5.52 0 10.009-4.486 10.009-10.008C22.044 6.486 17.552 2 12.031 2zm5.816 14.21c-.246.693-1.432 1.326-1.99 1.41-.51.077-1.17.109-1.889-.119-.435-.138-.993-.322-1.712-.632-3.012-1.3-4.979-4.336-5.13-4.537-.15-.2-1.224-1.63-1.224-3.11 0-1.479.775-2.206 1.05-2.507.275-.3.6-.376.8-.376.2 0 .4.002.575.011.185.009.433-.07.677.518.25.602.851 2.078.926 2.229.075.15.125.325.025.525-.1.2-.15.325-.3.5-.15.176-.315.392-.45.526-.15.15-.306.313-.132.613.175.3.778 1.284 1.671 2.08 1.148 1.023 2.116 1.34 2.416 1.49.3.15.475.125.65-.075.175-.2.75-.876.95-1.176.2-.3.4-.25.675-.15.275.1 1.75.825 2.05.975.3.15.5.226.575.351.075.125.075.726-.171 1.42z" />
+        </svg>
+      );
+    }
+
+    function TelegramIcon({ className = "w-4 h-4" }) {
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+          <path d="M21.944 4.112a1.25 1.25 0 0 0-1.335-.18L2.64 11.13a1.15 1.15 0 0 0 .06 2.16l4.46 1.46 1.71 5.38a1.05 1.05 0 0 0 1.73.44l2.58-2.48 4.62 3.41a1.25 1.25 0 0 0 1.97-.76l2.63-15.43a1.25 1.25 0 0 0-.456-1.198zM18.43 7.54l-8.19 7.36-.34 3.16-1.26-3.95 9.79-6.57z" />
+        </svg>
+      );
+    }
+
+    function Icon({ name, className = "w-4 h-4" }) {
+      const common = {
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        className
+      };
+
+      switch (name) {
+        case "x":
+          return (
+            <svg {...common}>
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          );
+        case "menu":
+          return (
+            <svg {...common}>
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          );
+        case "arrowUpRight":
+          return (
+            <svg {...common}>
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          );
+        case "arrowRight":
+          return (
+            <svg {...common}>
+              <line x1="5" y1="12" x2="19" y2="12" />
+              <polyline points="12 5 19 12 12 19" />
+            </svg>
+          );
+        case "arrowUp":
+          return (
+            <svg {...common}>
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+          );
+        case "play":
+          return (
+            <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+          );
+        case "zap":
+          return (
+            <svg {...common}>
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+          );
+        case "layers":
+          return (
+            <svg {...common}>
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+          );
+        case "shield":
+          return (
+            <svg {...common}>
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 12 11 14 15 10" />
+            </svg>
+          );
+        case "download":
+          return (
+            <svg {...common}>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          );
+        case "search":
+          return (
+            <svg {...common}>
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          );
+        case "smartphone":
+          return (
+            <svg {...common}>
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+          );
+        case "chevronLeft":
+          return (
+            <svg {...common}>
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          );
+        case "chevronRight":
+          return (
+            <svg {...common}>
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          );
+        case "eye":
+          return (
+            <svg {...common}>
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          );
+        case "sparkles":
+          return (
+            <svg {...common}>
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+              <path d="M19 3v4" />
+              <path d="M21 5h-4" />
+            </svg>
+          );
+        case "check":
+          return (
+            <svg {...common}>
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          );
+        case "clock":
+          return (
+            <svg {...common}>
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          );
+        case "mail":
+          return (
+            <svg {...common}>
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <polyline points="22 6 12 13 2 6" />
+            </svg>
+          );
+        case "mapPin":
+          return (
+            <svg {...common}>
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          );
+        case "refresh":
+          return (
+            <svg {...common}>
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          );
+        case "lock":
+          return (
+            <svg {...common}>
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          );
+        case "edit":
+          return (
+            <svg {...common}>
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          );
+        case "trash":
+          return (
+            <svg {...common}>
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          );
+        case "plus":
+          return (
+            <svg {...common}>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          );
+        default:
+          return null;
+      }
+    }
+
+    // ========================================================================
+    // 4. ERROR BOUNDARY (MENCEGAH LAYAR GELAP JIKA TERJADI ERROR RUNTIME)
+    // ========================================================================
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, message: "" };
+      }
+
+      static getDerivedStateFromError(error) {
+        return { hasError: true, message: error?.message || "Terjadi kesalahan tampilan." };
+      }
+
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div className="min-h-screen bg-[#0A0406] text-[#FAF5F6] flex items-center justify-center p-6">
+              <div className="max-w-md w-full rounded-2xl bg-[#18070D] border border-rose-400/30 p-6 text-center">
+                <h2 className="text-lg font-bold text-white">Gagal Memuat Halaman</h2>
+                <p className="mt-2 text-xs text-rose-200/80">{this.state.message}</p>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="mt-4 px-5 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  Muat Ulang
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    // ========================================================================
+    // 5. KOMPONEN GAMBAR LINK DENGAN FALLBACK
+    // ========================================================================
+    function SafeUrlImage({ src, alt, className, fallbackLabel = "MP" }) {
+      const [hasError, setHasError] = useState(false);
+
+      useEffect(() => {
+        setHasError(false);
+      }, [src]);
+
+      if (!src || hasError) {
+        return (
+          <div
+            className={`flex items-center justify-center bg-gradient-to-br from-[#4C0519] via-[#280812] to-[#120408] text-rose-100 font-display font-extrabold tracking-tight select-none border border-rose-400/20 ${className}`}
+          >
+            <span className="text-sm">{(fallbackLabel || "MP").slice(0, 2).toUpperCase()}</span>
+          </div>
+        );
+      }
+
+      return (
+        <img
+          src={src}
+          alt={alt}
+          onError={() => setHasError(true)}
+          className={className}
+          loading="lazy"
+        />
+      );
+    }
+
+    // ========================================================================
+    // 6. WRAPPER REVEAL HALUS SAAT SCROLL (TIDAK PERNAH TERPOTONG)
+    // ========================================================================
+    function RevealBlock({ children, className = "" }) {
+      const ref = useRef(null);
+      const [visible, setVisible] = useState(false);
+
+      useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+
+        if (!("IntersectionObserver" in window)) {
+          setVisible(true);
+          return;
+        }
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                setVisible(true);
+                observer.unobserve(el);
+              }
+            });
+          },
+          { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+        );
+
+        observer.observe(el);
+        const fallback = setTimeout(() => setVisible(true), 800);
+
+        return () => {
+          observer.disconnect();
+          clearTimeout(fallback);
+        };
+      }, []);
+
+      return (
+        <div
+          ref={ref}
+          className={`reveal-section ${visible ? "is-visible" : ""} ${className}`}
+        >
+          {children}
+        </div>
+      );
+    }
+
+    // ========================================================================
+    // 7. APLIKASI UTAMA MARA POS
+    // ========================================================================
+    function App() {
+      const [fbContext, setFbContext] = useState(null);
+      const [dbSynced, setDbSynced] = useState(false);
+      const [lastSyncTime, setLastSyncTime] = useState("");
+      const [isSyncingNow, setIsSyncingNow] = useState(false);
+
+      const [apps, setApps] = useState(INITIAL_APPS);
+      const [pricingPlans, setPricingPlans] = useState(INITIAL_PRICING);
+      const [brandConfig, setBrandConfig] = useState(DEFAULT_BRAND_CONFIG);
+
+      // Interactive UI State
+      const [searchQuery, setSearchQuery] = useState("");
+      const [activePillarIndex, setActivePillarIndex] = useState(1);
+      const [selectedPhoneAppId, setSelectedPhoneAppId] = useState("marapos-toko-warung");
+      const [phoneTilt, setPhoneTilt] = useState({ rx: 0, ry: 0 });
+      const [mousePos, setMousePos] = useState({ x: 50, y: 20 });
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [showreelModalOpen, setShowreelModalOpen] = useState(false);
+
+      // Detail Modal & Multi-Photo Gallery
+      const [detailModalApp, setDetailModalApp] = useState(null);
+      const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
+      const [cardPhotoIndexes, setCardPhotoIndexes] = useState({});
+
+      // Admin Panel State (Ctrl+Shift+A atau ketuk logo 5x)
+      const [adminOpen, setAdminOpen] = useState(false);
+      const [adminUnlocked, setAdminUnlocked] = useState(false);
+      const [pinInput, setPinInput] = useState("");
+      const [adminTab, setAdminTab] = useState("apps"); // 'apps' | 'pricing' | 'ui_text' | 'sync'
+      const [confirmDelete, setConfirmDelete] = useState(null);
+
+      const secretTapRef = useRef({ count: 0, lastTap: 0 });
+      const [toast, setToast] = useState(null);
+      const toastTimerRef = useRef(null);
+
+      const showToast = useCallback((message, type = "success") => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setToast({ message, type });
+        toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+      }, []);
+
+      // Form State: Aplikasi
+      const emptyAppForm = {
+        name: "",
+        tagline: "",
+        description: "",
+        version: "v1.0.0",
+        platform: "Android",
+        fileSize: "28.0 MB",
+        iconUrl: "",
+        galleryUrls: ["", ""],
+        downloadUrl: "",
+        changelog: ""
+      };
+      const [editingApp, setEditingApp] = useState(null);
+      const [appForm, setAppForm] = useState(emptyAppForm);
+
+      // Form State: Price List
+      const emptyPlanForm = {
+        name: "",
+        subtitle: "",
+        price: "",
+        period: "/ 1 bulan",
+        badge: "",
+        highlighted: false,
+        specialFeatureTitle: "Spesial Fitur",
+        specialFeatureDesc: "",
+        featuresText: "",
+        ctaText: "Pesan Paket Ini",
+        orderOrder: 1
+      };
+      const [editingPlan, setEditingPlan] = useState(null);
+      const [planForm, setPlanForm] = useState(emptyPlanForm);
+
+      // Shortcut Ctrl + Shift + A
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) {
+            e.preventDefault();
+            setAdminOpen((prev) => !prev);
+          }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+      }, []);
+
+      const handleSecretTap = (e) => {
+        if (e) e.preventDefault();
+        const now = Date.now();
+        if (now - secretTapRef.current.lastTap > 2500) {
+          secretTapRef.current.count = 1;
+        } else {
+          secretTapRef.current.count += 1;
+        }
+        secretTapRef.current.lastTap = now;
+
+        if (secretTapRef.current.count >= 5) {
+          secretTapRef.current.count = 0;
+          setAdminOpen(true);
+        }
+      };
+
+      const formatNowTime = () => {
+        return new Date().toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      };
+
+      // Inisialisasi Firebase (Hanya berjalan jika API Key sudah diisi)
+      useEffect(() => {
+        if (!IS_FIREBASE_CONFIGURED) return;
+
+        const bootFirebase = () => {
+          const sdk = window.__FIREBASE_SDK__;
+          if (!sdk) return;
+          try {
+            const app = sdk.initializeApp(FIREBASE_CONFIG);
+            const db = sdk.getFirestore(app);
+            const auth = sdk.getAuth(app);
+            sdk.signInAnonymously(auth).catch(() => {});
+            setFbContext({ sdk, db });
+          } catch (e) {}
+        };
+
+        if (window.__FIREBASE_SDK__) {
+          bootFirebase();
+        } else {
+          window.addEventListener("firebase-sdk-ready", bootFirebase);
+          return () => window.removeEventListener("firebase-sdk-ready", bootFirebase);
+        }
+      }, []);
+
+      // Listener Real-time Firestore
+      useEffect(() => {
+        if (!fbContext) return;
+        const { sdk, db } = fbContext;
+
+        const appsCol = sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps");
+        const unsubApps = sdk.onSnapshot(
+          appsCol,
+          (snapshot) => {
+            setDbSynced(true);
+            setLastSyncTime(formatNowTime());
+            if (snapshot.empty) {
+              INITIAL_APPS.forEach(async (item) => {
+                try {
+                  const { id, ...data } = item;
+                  await sdk.setDoc(
+                    sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id),
+                    data
+                  );
+                } catch (e) {}
+              });
+            } else {
+              const list = snapshot.docs.map((d) => {
+                const raw = d.data();
+                const gallery =
+                  Array.isArray(raw.galleryUrls) && raw.galleryUrls.length > 0
+                    ? raw.galleryUrls
+                    : raw.bannerUrl
+                    ? [raw.bannerUrl]
+                    : [];
+                return { id: d.id, ...raw, galleryUrls: gallery };
+              });
+              list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              setApps(list);
+            }
+          },
+          () => setDbSynced(false)
+        );
+
+        const pricingCol = sdk.collection(
+          db,
+          "artifacts",
+          NAMESPACE_ID,
+          "public",
+          "data",
+          "pricing"
+        );
+        const unsubPricing = sdk.onSnapshot(
+          pricingCol,
+          (snapshot) => {
+            setLastSyncTime(formatNowTime());
+            if (snapshot.empty) {
+              INITIAL_PRICING.forEach(async (plan) => {
+                try {
+                  const { id, ...data } = plan;
+                  await sdk.setDoc(
+                    sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id),
+                    data
+                  );
+                } catch (e) {}
+              });
+            } else {
+              const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+              list.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
+              setPricingPlans(list);
+            }
+          },
+          () => {}
+        );
+
+        const brandDoc = sdk.doc(
+          db,
+          "artifacts",
+          NAMESPACE_ID,
+          "public",
+          "data",
+          "brand_config",
+          "main"
+        );
+        const unsubBrand = sdk.onSnapshot(
+          brandDoc,
+          (snap) => {
+            setLastSyncTime(formatNowTime());
+            if (snap.exists()) {
+              const data = snap.data();
+              setBrandConfig((prev) => ({
+                ...prev,
+                ...data,
+                sec2PhoneImageUrl:
+                  data.sec2PhoneImageUrl || data.sec2ImageUrl || prev.sec2PhoneImageUrl
+              }));
+            } else {
+              sdk.setDoc(brandDoc, DEFAULT_BRAND_CONFIG).catch(() => {});
+            }
+          },
+          () => {}
+        );
+
+        return () => {
+          unsubApps();
+          unsubPricing();
+          unsubBrand();
+        };
+      }, [fbContext]);
+
+      useEffect(() => {
+        if (apps.length > 0 && !apps.some((a) => a.id === selectedPhoneAppId)) {
+          setSelectedPhoneAppId(apps[0].id);
+        }
+      }, [apps, selectedPhoneAppId]);
+
+      const handleManualSync = async () => {
+        if (!IS_FIREBASE_CONFIGURED) {
+          showToast("Tempelkan API Key Firebase baru di dalam index.html terlebih dahulu.", "error");
+          return;
+        }
+        if (!fbContext) {
+          showToast("Koneksi cloud belum siap.", "error");
+          return;
+        }
+        setIsSyncingNow(true);
+        const { sdk, db } = fbContext;
+        try {
+          const [appsSnap, pricingSnap, brandSnap] = await Promise.all([
+            sdk.getDocs(sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps")),
+            sdk.getDocs(sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing")),
+            sdk.getDoc(
+              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main")
+            )
+          ]);
+
+          if (!appsSnap.empty) {
+            const list = appsSnap.docs.map((d) => {
+              const raw = d.data();
+              const gallery =
+                Array.isArray(raw.galleryUrls) && raw.galleryUrls.length > 0
+                  ? raw.galleryUrls
+                  : raw.bannerUrl
+                  ? [raw.bannerUrl]
+                  : [];
+              return { id: d.id, ...raw, galleryUrls: gallery };
+            });
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            setApps(list);
+          }
+
+          if (!pricingSnap.empty) {
+            const pList = pricingSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            pList.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
+            setPricingPlans(pList);
+          }
+
+          if (brandSnap.exists()) {
+            setBrandConfig((prev) => ({ ...prev, ...brandSnap.data() }));
+          }
+
+          setDbSynced(true);
+          setLastSyncTime(formatNowTime());
+          showToast("Sinkronisasi dengan Firebase berhasil!", "success");
+        } catch (err) {
+          setDbSynced(false);
+          showToast("Gagal sinkronisasi. Periksa Firestore Rules & API Key.", "error");
+        } finally {
+          setIsSyncingNow(false);
+        }
+      };
+
+      const handleMouseMove = (e) => {
+        const x = (e.clientX / window.innerWidth) * 100;
+        const y = (e.clientY / window.innerHeight) * 100;
+        setMousePos({ x, y });
+      };
+
+      const handlePhoneMouseMove = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        setPhoneTilt({ rx: -relY * 14, ry: relX * 14 });
+      };
+
+      const handlePhoneMouseLeave = () => {
+        setPhoneTilt({ rx: 0, ry: 0 });
+      };
+
+      const buildWhatsAppLink = (customMessage) => {
+        const cleanPhone = (brandConfig.whatsappNumber || "6281234567890").replace(/[^0-9]/g, "");
+        const text = encodeURIComponent(
+          customMessage ||
+            `Halo Admin ${brandConfig.brandName}, saya ingin bertanya mengenai aplikasi kasir ${brandConfig.brandName}.`
+        );
+        return `https://wa.me/${cleanPhone}?text=${text}`;
+      };
+
+      const buildTelegramLink = () => {
+        const cleanUser = (brandConfig.telegramUsername || "marapos_official").replace(/^@/, "");
+        return `https://t.me/${cleanUser}`;
+      };
+
+      const filteredApps = useMemo(() => {
+        return apps.filter((item) => {
+          if (!searchQuery.trim()) return true;
+          const q = searchQuery.toLowerCase();
+          return (
+            item.name?.toLowerCase().includes(q) ||
+            item.tagline?.toLowerCase().includes(q) ||
+            item.description?.toLowerCase().includes(q)
+          );
+        });
+      }, [apps, searchQuery]);
+
+      const activePhoneApp = useMemo(() => {
+        return apps.find((a) => a.id === selectedPhoneAppId) || apps[0] || INITIAL_APPS[0];
+      }, [apps, selectedPhoneAppId]);
+
+      const totalLiveDownloads = useMemo(() => {
+        return apps.reduce((sum, item) => sum + (Number(item.downloads) || 0), 0);
+      }, [apps]);
+
+      // Tentukan gambar yang muncul di dalam layar HP Slide 2
+      const phoneScreenImage = useMemo(() => {
+        if (brandConfig.sec2PhoneMode === "app_preview") {
+          return activePhoneApp?.galleryUrls?.[0] || activePhoneApp?.iconUrl || "";
+        }
+        if (brandConfig.sec2PhoneMode === "brand_logo") {
+          return brandConfig.brandLogoUrl || "";
+        }
+        return (
+          brandConfig.sec2PhoneImageUrl ||
+          activePhoneApp?.galleryUrls?.[0] ||
+          brandConfig.brandLogoUrl ||
+          ""
+        );
+      }, [brandConfig, activePhoneApp]);
+
+      const handleDownloadApp = async (targetApp) => {
+        if (!targetApp) return;
+
+        setApps((prev) =>
+          prev.map((item) =>
+            item.id === targetApp.id ? { ...item, downloads: (item.downloads || 0) + 1 } : item
+          )
+        );
+
+        if (fbContext) {
+          try {
+            const { sdk, db } = fbContext;
+            const ref = sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", targetApp.id);
+            await sdk.updateDoc(ref, { downloads: sdk.increment(1) });
+          } catch (err) {}
+        }
+
+        showToast(`Mengunduh ${targetApp.name} (${targetApp.version})...`, "success");
+        if (targetApp.downloadUrl) {
+          window.open(targetApp.downloadUrl, "_blank", "noopener,noreferrer");
+        }
+      };
+
+      const openAppDetail = (appItem, startIdx = 0) => {
+        setDetailModalApp(appItem);
+        setActiveGalleryIdx(startIdx);
+      };
+
+      const cycleCardPhoto = (e, appId, totalPhotos, delta) => {
+        e.stopPropagation();
+        if (totalPhotos <= 1) return;
+        setCardPhotoIndexes((prev) => {
+          const current = prev[appId] || 0;
+          const next = (current + delta + totalPhotos) % totalPhotos;
+          return { ...prev, [appId]: next };
+        });
+      };
+
+      // ======================================================================
+      // LOGIKA PANEL ADMIN
+      // ======================================================================
+      const handleUnlockAdmin = (e) => {
+        e.preventDefault();
+        const validPin = (brandConfig.adminPin || "2026").trim();
+        if (pinInput.trim() === validPin) {
+          setAdminUnlocked(true);
+          setPinInput("");
+          showToast("Panel Admin Mara Pos terbuka.", "success");
+        } else {
+          showToast("PIN Admin salah.", "error");
+        }
+      };
+
+      // CRUD Aplikasi
+      const startCreateApp = () => {
+        setEditingApp(null);
+        setAppForm(emptyAppForm);
+      };
+
+      const startEditApp = (item) => {
+        setEditingApp(item);
+        const existingGallery =
+          Array.isArray(item.galleryUrls) && item.galleryUrls.length > 0
+            ? [...item.galleryUrls]
+            : ["", ""];
+        setAppForm({
+          name: item.name || "",
+          tagline: item.tagline || "",
+          description: item.description || "",
+          version: item.version || "v1.0.0",
+          platform: item.platform || "Android",
+          fileSize: item.fileSize || "28.0 MB",
+          iconUrl: item.iconUrl || "",
+          galleryUrls: existingGallery,
+          downloadUrl: item.downloadUrl || "",
+          changelog: item.changelog || ""
+        });
+      };
+
+      const updateGalleryField = (idx, val) => {
+        setAppForm((prev) => {
+          const updated = [...prev.galleryUrls];
+          updated[idx] = val;
+          return { ...prev, galleryUrls: updated };
+        });
+      };
+
+      const addGalleryField = () => {
+        setAppForm((prev) => ({ ...prev, galleryUrls: [...prev.galleryUrls, ""] }));
+      };
+
+      const removeGalleryField = (idx) => {
+        setAppForm((prev) => {
+          const filtered = prev.galleryUrls.filter((_, i) => i !== idx);
+          return { ...prev, galleryUrls: filtered.length > 0 ? filtered : [""] };
+        });
+      };
+
+      const handleSaveApp = async (e) => {
+        e.preventDefault();
+        if (!appForm.name.trim() || !appForm.downloadUrl.trim()) {
+          showToast("Nama aplikasi dan link download wajib diisi.", "error");
+          return;
+        }
+
+        const cleanGallery = appForm.galleryUrls.map((u) => u.trim()).filter((u) => u.length > 0);
+
+        const payload = {
+          name: appForm.name.trim(),
+          tagline: appForm.tagline.trim() || "Aplikasi kasir offline Mara Pos",
+          description:
+            appForm.description.trim() ||
+            appForm.tagline.trim() ||
+            "Aplikasi kasir dan pembukuan Android offline untuk UMKM.",
+          version: appForm.version.trim() || "v1.0.0",
+          platform: appForm.platform,
+          fileSize: appForm.fileSize.trim() || "28 MB",
+          iconUrl: appForm.iconUrl.trim(),
+          galleryUrls: cleanGallery,
+          downloadUrl: appForm.downloadUrl.trim(),
+          changelog: appForm.changelog.trim() || "• Pembaruan stabilitas dan performa aplikasi.",
+          updatedAt: Date.now()
+        };
+
+        try {
+          if (editingApp) {
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.updateDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", editingApp.id),
+                payload
+              );
+            }
+            setApps((prev) =>
+              prev.map((item) => (item.id === editingApp.id ? { ...item, ...payload } : item))
+            );
+            showToast(`Aplikasi "${payload.name}" berhasil diperbarui.`, "success");
+          } else {
+            const newRecord = { ...payload, downloads: 0, createdAt: Date.now() };
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.addDoc(
+                sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps"),
+                newRecord
+              );
+            } else {
+              setApps((prev) => [{ id: `local-${Date.now()}`, ...newRecord }, ...prev]);
+            }
+            showToast(`Aplikasi "${payload.name}" berhasil ditambahkan.`, "success");
+          }
+          setEditingApp(null);
+          setAppForm(emptyAppForm);
+        } catch (err) {
+          showToast("Gagal menyimpan ke Firebase. Periksa Firestore Rules.", "error");
+        }
+      };
+
+      // CRUD Price List
+      const startCreatePlan = () => {
+        setEditingPlan(null);
+        setPlanForm({ ...emptyPlanForm, orderOrder: pricingPlans.length + 1 });
+      };
+
+      const startEditPlan = (plan) => {
+        setEditingPlan(plan);
+        setPlanForm({
+          name: plan.name || "",
+          subtitle: plan.subtitle || "",
+          price: plan.price || plan.monthlyPrice || "",
+          period: plan.period || plan.monthlyPeriod || "/ 1 bulan",
+          badge: plan.badge || "",
+          highlighted: Boolean(plan.highlighted),
+          specialFeatureTitle: plan.specialFeatureTitle || "Spesial Fitur",
+          specialFeatureDesc: plan.specialFeatureDesc || "",
+          featuresText: Array.isArray(plan.features) ? plan.features.join("\n") : "",
+          ctaText: plan.ctaText || "Pesan Paket Ini",
+          orderOrder: plan.orderOrder || 1
+        });
+      };
+
+      const handleSavePlan = async (e) => {
+        e.preventDefault();
+        if (!planForm.name.trim() || !planForm.price.trim()) {
+          showToast("Nama paket dan harga wajib diisi.", "error");
+          return;
+        }
+
+        const featuresList = planForm.featuresText
+          .split("\n")
+          .map((line) => line.replace(/^[•\-*]\s*/, "").trim())
+          .filter(Boolean);
+
+        const payload = {
+          name: planForm.name.trim(),
+          subtitle: planForm.subtitle.trim() || "Paket lisensi offline Mara Pos",
+          price: planForm.price.trim(),
+          period: planForm.period.trim() || "/ 1 bulan",
+          badge: planForm.badge.trim(),
+          highlighted: Boolean(planForm.highlighted),
+          specialFeatureTitle: planForm.specialFeatureTitle.trim() || "Spesial Fitur",
+          specialFeatureDesc:
+            planForm.specialFeatureDesc.trim() ||
+            "Aktivasi kode unik offline per perangkat + Backup otomatis 1 file (.zip).",
+          features:
+            featuresList.length > 0
+              ? featuresList
+              : ["Berjalan 100% offline tanpa internet", "Mendukung cetak struk thermal"],
+          ctaText: planForm.ctaText.trim() || "Pesan Paket Ini",
+          orderOrder: Number(planForm.orderOrder) || 1
+        };
+
+        try {
+          if (editingPlan) {
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.updateDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", editingPlan.id),
+                payload
+              );
+            }
+            setPricingPlans((prev) =>
+              prev.map((p) => (p.id === editingPlan.id ? { ...p, ...payload } : p))
+            );
+            showToast(`Paket "${payload.name}" diperbarui.`, "success");
+          } else {
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.addDoc(
+                sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing"),
+                payload
+              );
+            } else {
+              setPricingPlans((prev) => [...prev, { id: `plan-${Date.now()}`, ...payload }]);
+            }
+            showToast(`Paket "${payload.name}" ditambahkan.`, "success");
+          }
+          setEditingPlan(null);
+          setPlanForm(emptyPlanForm);
+        } catch (err) {
+          showToast("Gagal menyimpan paket harga.", "error");
+        }
+      };
+
+      const handleExecuteDelete = async () => {
+        if (!confirmDelete) return;
+        const { type, id } = confirmDelete;
+        try {
+          if (type === "app") {
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.deleteDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id)
+              );
+            }
+            setApps((prev) => prev.filter((item) => item.id !== id));
+            showToast("Aplikasi berhasil dihapus.", "success");
+          } else if (type === "plan") {
+            if (fbContext) {
+              const { sdk, db } = fbContext;
+              await sdk.deleteDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id)
+              );
+            }
+            setPricingPlans((prev) => prev.filter((p) => p.id !== id));
+            showToast("Paket harga berhasil dihapus.", "success");
+          }
+        } catch (err) {
+          showToast("Gagal menghapus data.", "error");
+        } finally {
+          setConfirmDelete(null);
+        }
+      };
+
+      const handleSaveBrandAndUiText = async (e) => {
+        e.preventDefault();
+        try {
+          if (fbContext) {
+            const { sdk, db } = fbContext;
+            await sdk.setDoc(
+              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main"),
+              brandConfig,
+              { merge: true }
+            );
+          }
+          showToast("Pengaturan layar HP, foto, teks & kontak berhasil disimpan.", "success");
+        } catch (err) {
+          showToast("Gagal menyimpan perubahan.", "error");
+        }
+      };
+
+      const pillars = [
+        {
+          title: brandConfig.pillar1Title,
+          desc: brandConfig.pillar1Desc,
+          icon: "zap"
+        },
+        {
+          title: brandConfig.pillar2Title,
+          desc: brandConfig.pillar2Desc,
+          icon: "layers"
+        },
+        {
+          title: brandConfig.pillar3Title,
+          desc: brandConfig.pillar3Desc,
+          icon: "shield"
+        }
+      ];
+
+      return (
+        <div
+          onMouseMove={handleMouseMove}
+          className="min-h-screen bg-[#0A0406] text-[#FAF5F6] overflow-x-hidden relative"
+        >
+          {/* Ambient Burgundy Cursor Glow */}
+          <div
+            className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
+            style={{
+              background: `radial-gradient(640px circle at ${mousePos.x}% ${mousePos.y}%, rgba(190, 18, 60, 0.14), transparent 70%)`
+            }}
+          />
+
+          {/* ================================================================
+              HEADER NAVIGATION
+          ================================================================ */}
+          <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0A0406]/85 border-b border-rose-200/10">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+              {/* Logo Brand (Ketuk 5x untuk Panel Admin) */}
+              <div
+                onClick={handleSecretTap}
+                className="flex items-center gap-2.5 cursor-pointer select-none group"
+              >
+                {brandConfig.brandLogoUrl ? (
+                  <SafeUrlImage
+                    src={brandConfig.brandLogoUrl}
+                    alt={brandConfig.brandName}
+                    fallbackLabel={brandConfig.brandName}
+                    className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover border border-rose-400/30 shadow-md"
+                  />
+                ) : (
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-[#2B0813] to-[#120408] flex items-center justify-center shadow-lg shadow-rose-950/70 border border-rose-400/30 group-active:scale-95 transition-transform p-1">
+                    <MaraLogoMark className="w-full h-full" />
+                  </div>
+                )}
+                <span className="font-display font-bold text-base sm:text-xl tracking-tight text-[#FAF5F6]">
+                  {brandConfig.brandName}
+                </span>
+              </div>
+
+              {/* Desktop Navigation */}
+              <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#D6C2C7]">
+                <a href="#keunggulan" className="hover:text-white transition-colors">
+                  Keunggulan
+                </a>
+                <a href="#tampilan" className="hover:text-white transition-colors">
+                  Tampilan
+                </a>
+                <a href="#aplikasi" className="hover:text-white transition-colors">
+                  Aplikasi
+                </a>
+                <a href="#harga" className="hover:text-white transition-colors">
+                  Daftar Harga
+                </a>
+                <a href="#kontak" className="hover:text-white transition-colors">
+                  Kontak
+                </a>
+              </nav>
+
+              {/* Ikon WhatsApp & Telegram (Seragam Burgundy) */}
+              <div className="flex items-center gap-2">
+                <a
+                  href={buildWhatsAppLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp Admin"
+                  title="Chat WhatsApp Admin"
+                  className="w-9 h-9 rounded-lg bg-[#220911] hover:bg-rose-600 border border-rose-400/25 text-rose-200 hover:text-white flex items-center justify-center transition-all active:scale-95"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                </a>
+
+                <a
+                  href={buildTelegramLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Telegram Admin"
+                  title="Chat Telegram Admin"
+                  className="w-9 h-9 rounded-lg bg-[#220911] hover:bg-rose-600 border border-rose-400/25 text-rose-200 hover:text-white flex items-center justify-center transition-all active:scale-95"
+                >
+                  <TelegramIcon className="w-4 h-4" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  aria-label="Menu"
+                  className="w-9 h-9 rounded-lg bg-[#19090E] border border-rose-200/15 text-rose-100 hover:bg-[#290E17] flex items-center justify-center transition-colors md:hidden cursor-pointer"
+                >
+                  <Icon name={mobileMenuOpen ? "x" : "menu"} className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {mobileMenuOpen && (
+              <div className="md:hidden bg-[#12060A] border-b border-rose-200/10 px-5 py-4 space-y-1.5">
+                {[
+                  { href: "#keunggulan", label: "Keunggulan Offline" },
+                  { href: "#tampilan", label: "Tampilan Aplikasi" },
+                  { href: "#aplikasi", label: "Unduh Aplikasi" },
+                  { href: "#harga", label: "Daftar Harga" },
+                  { href: "#kontak", label: "Kontak Admin" }
+                ].map((navItem) => (
+                  <a
+                    key={navItem.href}
+                    href={navItem.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-2 px-3 rounded-lg hover:bg-white/5 text-sm font-medium text-rose-100"
+                  >
+                    {navItem.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </header>
+
+          {/* ================================================================
+              HERO SECTION (HURUF "M" 3D + AKSEN MELINGKAR + TOMBOL PLAY)
+          ================================================================ */}
+          <section
+            id="top"
+            className="relative z-10 pt-12 pb-16 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32 overflow-hidden"
+          >
+            {/* Sculptural Burgundy 3D Ribbon "M" Mara Pos + Aksen Melingkar-Lingkar Interaktif */}
+            <div className="pointer-events-none absolute -right-24 top-4 sm:-right-8 lg:right-4 w-[400px] sm:w-[660px] lg:w-[800px] h-[440px] sm:h-[640px] opacity-90 animate-ribbon">
+              <svg viewBox="0 0 800 700" fill="none" className="w-full h-full">
+                <defs>
+                  <radialGradient id="maraOrbGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#E11D48" stopOpacity="0.45" />
+                    <stop offset="55%" stopColor="#590D22" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#0A0406" stopOpacity="0" />
+                  </radialGradient>
+
+                  <linearGradient id="maraSwirlLoop1" x1="140" y1="110" x2="690" y2="590" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.55" />
+                    <stop offset="38%" stopColor="#BE123C" stopOpacity="0.45" />
+                    <stop offset="75%" stopColor="#4C0519" stopOpacity="0.65" />
+                    <stop offset="100%" stopColor="#FB7185" stopOpacity="0.25" />
+                  </linearGradient>
+
+                  <linearGradient id="maraSwirlLoop2" x1="650" y1="120" x2="170" y2="560" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FECDD3" stopOpacity="0.38" />
+                    <stop offset="50%" stopColor="#881337" stopOpacity="0.52" />
+                    <stop offset="100%" stopColor="#1F070E" stopOpacity="0.3" />
+                  </linearGradient>
+
+                  <linearGradient id="maraRibbonDepth" x1="120" y1="520" x2="700" y2="120" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#3B0615" />
+                    <stop offset="35%" stopColor="#700B26" />
+                    <stop offset="70%" stopColor="#4C0519" />
+                    <stop offset="100%" stopColor="#26040E" />
+                  </linearGradient>
+
+                  <linearGradient id="maraRibbonMid" x1="110" y1="480" x2="690" y2="150" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#881337" />
+                    <stop offset="28%" stopColor="#C81040" />
+                    <stop offset="55%" stopColor="#9F1239" />
+                    <stop offset="82%" stopColor="#E11D48" />
+                    <stop offset="100%" stopColor="#7F1030" />
+                  </linearGradient>
+
+                  <linearGradient id="maraRibbonRidge" x1="150" y1="450" x2="680" y2="140" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.45" />
+                    <stop offset="28%" stopColor="#FFE4E6" stopOpacity="0.92" />
+                    <stop offset="55%" stopColor="#FB7185" stopOpacity="0.85" />
+                    <stop offset="80%" stopColor="#FECDD3" stopOpacity="0.95" />
+                    <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.4" />
+                  </linearGradient>
+
+                  <filter id="maraSoftGlow" x="-15%" y="-15%" width="130%" height="130%">
+                    <feGaussianBlur stdDeviation="10" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <circle cx="430" cy="340" r="295" fill="url(#maraOrbGlow)" />
+
+                {/* Aksen Pita Melingkar-Lingkar Berputar Halus di Belakang Huruf M */}
+                <g className="animate-orbit-swirl">
+                  <path
+                    d="M155 430 C95 275, 225 90, 425 85 C625 80, 745 235, 675 395 C605 555, 385 625, 235 535 C120 465, 165 265, 355 215"
+                    stroke="url(#maraSwirlLoop1)"
+                    strokeWidth="34"
+                    strokeLinecap="round"
+                    opacity="0.58"
+                  />
+                  <ellipse
+                    cx="415"
+                    cy="335"
+                    rx="275"
+                    ry="170"
+                    transform="rotate(-18 415 335)"
+                    stroke="url(#maraSwirlLoop2)"
+                    strokeWidth="3.5"
+                    strokeDasharray="140 34 42 28"
+                    opacity="0.7"
+                  />
+                </g>
+
+                <g className="animate-orbit-swirl-reverse">
+                  <path
+                    d="M655 235 C715 385, 585 570, 395 575 C210 580, 105 430, 175 275 C240 130, 445 85, 580 170"
+                    stroke="url(#maraSwirlLoop2)"
+                    strokeWidth="22"
+                    strokeLinecap="round"
+                    opacity="0.5"
+                  />
+                  <ellipse
+                    cx="415"
+                    cy="335"
+                    rx="225"
+                    ry="290"
+                    transform="rotate(24 415 335)"
+                    stroke="#FB7185"
+                    strokeOpacity="0.22"
+                    strokeWidth="2"
+                    strokeDasharray="90 45"
+                  />
+                </g>
+
+                {/* HURUF "M" PITA 3D KHAS MARA POS */}
+                <g filter="url(#maraSoftGlow)">
+                  <path
+                    d="M196 340 C118 426, 128 538, 222 502 C302 470, 336 248, 396 226 C446 208, 376 426, 418 468 C464 514, 542 184, 616 154 C676 130, 526 460, 578 518 C616 560, 682 518, 728 456"
+                    stroke="url(#maraRibbonDepth)"
+                    strokeWidth="86"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  <path
+                    d="M190 330 C114 414, 128 524, 218 488 C298 456, 332 236, 392 214 C442 196, 372 414, 414 456 C460 502, 538 172, 612 142 C672 118, 522 448, 574 506 C612 548, 676 508, 722 448"
+                    stroke="url(#maraRibbonMid)"
+                    strokeWidth="58"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  <path
+                    d="M188 332 C118 412, 134 514, 220 478 C298 446, 333 232, 391 211 C438 194, 374 408, 416 448 C460 490, 538 168, 610 140 C665 119, 522 442, 573 498 C610 538, 672 500, 716 444"
+                    stroke="#E11D48"
+                    strokeOpacity="0.55"
+                    strokeWidth="26"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  <path
+                    d="M182 340 C122 414, 140 504, 224 468 C298 436, 332 224, 389 205 C434 190, 376 400, 418 440 C462 482, 538 160, 608 134 C658 115, 522 434, 572 490 C606 528, 666 494, 708 444"
+                    stroke="url(#maraRibbonRidge)"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                  <path
+                    d="M182 340 C122 414, 140 504, 224 468 C298 436, 332 224, 389 205 C434 190, 376 400, 418 440 C462 482, 538 160, 608 134 C658 115, 522 434, 572 490 C606 528, 666 494, 708 444"
+                    stroke="#FFF1F2"
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="animate-shimmer-flow"
+                    opacity="0.85"
+                  />
+                </g>
+
+                {/* Lingkaran Aksen Tipis Depan */}
+                <path
+                  d="M160 225 C285 110, 560 115, 675 265"
+                  stroke="url(#maraRibbonRidge)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="12 18"
+                  opacity="0.45"
+                />
+                <path
+                  d="M655 545 C515 625, 260 610, 145 480"
+                  stroke="url(#maraRibbonRidge)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="16 20"
+                  opacity="0.4"
+                />
+              </svg>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 relative">
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide text-rose-300 mb-5">
+                  <span className="w-2 h-2 bg-rose-500 rotate-45 shrink-0" />
+                  <span>{brandConfig.badgeText}</span>
+                </div>
+
+                <h1 className="text-[28px] sm:text-5xl lg:text-[62px] font-extrabold tracking-[-0.02em] leading-[1.22] sm:leading-[1.16] text-[#FAF5F6]">
+                  <span className="block">{brandConfig.heroTitleLine1}</span>
+                  <span className="block mt-1.5 sm:mt-2 bg-gradient-to-r from-[#FAF5F6] via-[#FECDD3] to-[#FB7185] bg-clip-text text-transparent">
+                    {brandConfig.heroTitleLine2}
+                  </span>
+                </h1>
+
+                <p className="mt-6 text-sm sm:text-base lg:text-lg text-[#D6C2C7] max-w-xl leading-relaxed">
+                  {brandConfig.heroSubtitle}
+                </p>
+
+                <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                  <a
+                    href="#aplikasi"
+                    className="inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-[#FAF5F6] hover:bg-rose-100 text-[#140509] font-bold text-sm shadow-xl shadow-black/40 transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    <span>{brandConfig.ctaPrimaryText}</span>
+                    <span className="w-6 h-6 rounded-md bg-[#140509] text-white flex items-center justify-center">
+                      <Icon name="arrowUpRight" className="w-3.5 h-3.5" />
+                    </span>
+                  </a>
+
+                  <a
+                    href="#harga"
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#1C0910]/90 hover:bg-[#2B0E18] text-rose-100 font-semibold text-sm border border-rose-300/20 transition-all"
+                  >
+                    <span>{brandConfig.ctaSecondaryText}</span>
+                    <Icon name="arrowRight" className="w-4 h-4 text-rose-400" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Scroll Indicator & Tombol Play Interaktif Berputar */}
+              <div className="mt-14 sm:mt-20 flex items-end justify-between gap-4">
+                <a
+                  href="#keunggulan"
+                  className="inline-flex items-center gap-3.5 group text-xs text-[#C4A8B0] hover:text-white transition-colors"
+                >
+                  <div className="w-px h-14 bg-rose-200/20 relative overflow-hidden">
+                    <div className="w-full h-5 bg-rose-400 animate-scroll-drop" />
+                  </div>
+                  <span className="leading-relaxed tracking-wide">
+                    Gulir
+                    <br />
+                    ke bawah
+                  </span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setShowreelModalOpen(true)}
+                  aria-label="Lihat Demo & Panduan Mara Pos"
+                  className="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center group cursor-pointer shrink-0"
+                >
+                  <svg
+                    viewBox="0 0 120 120"
+                    className="w-full h-full animate-spin-slow text-rose-200/80"
+                  >
+                    <defs>
+                      <path
+                        id="playWheelPath"
+                        d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+                      />
+                    </defs>
+                    <text fontSize="9.8" fontWeight="700" letterSpacing="2.2" fill="currentColor">
+                      <textPath href="#playWheelPath">
+                        {brandConfig.playButtonLabel || "DEMO & PANDUAN • MARA POS • "}
+                      </textPath>
+                    </text>
+                  </svg>
+                  <div className="absolute w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#FAF5F6] text-[#140509] flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:bg-rose-600 group-hover:text-white transition-all duration-300">
+                    <Icon name="play" className="w-4 h-4 sm:w-5 sm:h-5 ml-0.5" />
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#12060A]" />
+          </section>
+
+          {/* ================================================================
+              SECTION 01: KEUNGGULAN UTAMA (3 KARTU KACA INTERAKTIF)
+          ================================================================ */}
+          <section id="keunggulan" className="relative z-10 bg-[#12060A] py-16 sm:py-24 lg:py-28">
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-4">
+                    <span>01</span>
+                    <span className="w-8 h-px bg-rose-400/45" />
+                    <span>{brandConfig.sec1Tag}</span>
+                  </div>
+
+                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                    <span className="block">{brandConfig.sec1TitleLine1}</span>
+                    <span className="block mt-1">{brandConfig.sec1TitleLine2}</span>
+                  </h2>
+
+                  <p className="mt-5 text-sm sm:text-base text-[#C4A8B0] leading-relaxed max-w-md">
+                    {brandConfig.sec1Desc}
+                  </p>
+
+                  <a
+                    href={buildWhatsAppLink(
+                      `Halo Admin ${brandConfig.brandName}, saya ingin konsultasi aplikasi kasir yang cocok untuk usaha saya.`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-7 inline-flex items-center gap-2.5 text-sm font-semibold text-[#FAF5F6] pb-1.5 border-b border-rose-400/50 hover:border-rose-400 hover:text-rose-300 transition-colors"
+                  >
+                    <span>Tanya kecocokan untuk usaha Anda</span>
+                    <Icon name="arrowRight" className="w-4 h-4" />
+                  </a>
+                </div>
+
+                <div className="lg:col-span-7">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+                    {pillars.map((pillar, idx) => {
+                      const isActive = activePillarIndex === idx;
+                      return (
+                        <div
+                          key={idx}
+                          onMouseEnter={() => setActivePillarIndex(idx)}
+                          onClick={() => setActivePillarIndex(idx)}
+                          className={`rounded-2xl p-5 sm:p-6 transition-all duration-300 cursor-pointer border backdrop-blur-xl flex flex-col justify-between ${
+                            isActive
+                              ? "bg-gradient-to-b from-[#340E1B] to-[#1A070D] border-rose-400/50 shadow-2xl shadow-rose-950/80 sm:-translate-y-2.5"
+                              : "bg-[#19080E]/85 border-rose-200/10 hover:border-rose-300/30 opacity-90"
+                          }`}
+                        >
+                          <div>
+                            <div
+                              className={`w-10 h-10 rounded-xl flex items-center justify-center mb-5 border ${
+                                isActive
+                                  ? "bg-rose-500/20 border-rose-400/40 text-rose-200"
+                                  : "bg-white/5 border-white/10 text-rose-300/75"
+                              }`}
+                            >
+                              <Icon name={pillar.icon} className="w-5 h-5" />
+                            </div>
+                            <h3 className="text-base sm:text-lg font-bold text-[#FAF5F6] leading-snug">
+                              {pillar.title}
+                            </h3>
+                            <p className="mt-3 text-xs sm:text-sm text-[#C4A8B0] leading-relaxed">
+                              {pillar.desc}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-7 flex items-center justify-center gap-2">
+                    {pillars.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActivePillarIndex(idx)}
+                        aria-label={`Pilih keunggulan ${idx + 1}`}
+                        className={`h-1.5 rounded-sm transition-all cursor-pointer ${
+                          activePillarIndex === idx
+                            ? "w-8 bg-rose-400"
+                            : "w-3 bg-rose-200/25 hover:bg-rose-200/50"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              METRICS BAND
+          ================================================================ */}
+          <section className="relative z-10 bg-gradient-to-r from-[#210810] via-[#3A0E1D] to-[#210810] border-y border-rose-300/15 py-12 sm:py-16">
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-4 text-center">
+                <div className="lg:border-r lg:border-rose-200/15 px-2">
+                  <div className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FAF5F6]">
+                    {brandConfig.metric1Value}
+                  </div>
+                  <div className="mt-2 text-xs sm:text-sm text-rose-200/80 font-medium">
+                    {brandConfig.metric1Label}
+                  </div>
+                </div>
+
+                <div className="lg:border-r lg:border-rose-200/15 px-2">
+                  <div className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FAF5F6]">
+                    {brandConfig.metric2Value}
+                  </div>
+                  <div className="mt-2 text-xs sm:text-sm text-rose-200/80 font-medium">
+                    {brandConfig.metric2Label}
+                  </div>
+                </div>
+
+                <div className="lg:border-r lg:border-rose-200/15 px-2">
+                  <div className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FAF5F6]">
+                    {brandConfig.metric3Value}
+                  </div>
+                  <div className="mt-2 text-xs sm:text-sm text-rose-200/80 font-medium">
+                    {brandConfig.metric3Label}
+                  </div>
+                </div>
+
+                <div className="px-2">
+                  <div className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FAF5F6]">
+                    {totalLiveDownloads.toLocaleString()}+
+                  </div>
+                  <div className="mt-2 text-xs sm:text-sm text-rose-200/80 font-medium">
+                    {brandConfig.metric4Label}
+                  </div>
+                </div>
+              </div>
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              SECTION 02: MOCKUP HP MIRING INTERAKTIF (LAYAR BISA DIGANTI FOTO)
+          ================================================================ */}
+          <section
+            id="tampilan"
+            className="relative z-10 py-16 sm:py-24 lg:py-28 bg-gradient-to-b from-[#0A0406] via-[#110509] to-[#0A0406]"
+          >
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+                <div className="lg:col-span-6">
+                  <div className="flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-4">
+                    <span>02</span>
+                    <span className="w-8 h-px bg-rose-400/45" />
+                    <span>{brandConfig.sec2Tag}</span>
+                  </div>
+
+                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                    <span className="block">{brandConfig.sec2TitleLine1}</span>
+                    <span className="block mt-1">{brandConfig.sec2TitleLine2}</span>
+                  </h2>
+
+                  <p className="mt-5 text-sm sm:text-base text-[#C4A8B0] leading-relaxed max-w-md">
+                    {brandConfig.sec2Desc}
+                  </p>
+
+                  <div className="mt-8">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-rose-300/80 mb-3">
+                      Pilih produk {brandConfig.brandName}:
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md">
+                      {apps.slice(0, 4).map((item) => {
+                        const active = item.id === activePhoneApp?.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSelectedPhoneAppId(item.id)}
+                            className={`px-3.5 py-2.5 rounded-xl text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer border flex items-center justify-between gap-2 ${
+                              active
+                                ? "bg-rose-600/20 text-white border-rose-400 shadow-lg shadow-rose-950/60"
+                                : "bg-[#17070C] text-rose-200/80 border-rose-200/15 hover:border-rose-400/40"
+                            }`}
+                          >
+                            <span className="truncate">{item.name}</span>
+                            <span className="text-[11px] font-mono text-rose-300 shrink-0">
+                              {item.version}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {activePhoneApp && (
+                    <div className="mt-7 flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadApp(activePhoneApp)}
+                        className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] hover:from-rose-500 hover:to-[#BE123C] text-white font-bold text-sm shadow-xl shadow-rose-950/80 transition-all active:scale-95 cursor-pointer"
+                      >
+                        <Icon name="download" className="w-4 h-4" />
+                        <span>Unduh {activePhoneApp.name}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openAppDetail(activePhoneApp, 0)}
+                        className="inline-flex items-center gap-2 text-sm font-semibold text-rose-200 hover:text-white pb-1 border-b border-rose-300/40 transition-colors cursor-pointer"
+                      >
+                        <span>Lihat detail & foto</span>
+                        <Icon name="arrowRight" className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* MOCKUP HP MIRING INTERAKTIF */}
+                <div className="lg:col-span-6 flex justify-center relative py-4">
+                  <div className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-[#590D22] to-[#BE123C]/45 blur-3xl opacity-75" />
+
+                  <div
+                    onMouseMove={handlePhoneMouseMove}
+                    onMouseLeave={handlePhoneMouseLeave}
+                    style={{
+                      transform: `perspective(1000px) rotateX(${phoneTilt.rx}deg) rotateY(${phoneTilt.ry}deg) rotateZ(-2.5deg)`
+                    }}
+                    className="relative w-[275px] sm:w-[310px] rounded-[42px] p-3 bg-gradient-to-b from-[#3E1321] via-[#1C070E] to-[#0D0306] border border-rose-300/30 shadow-[0_32px_90px_rgba(0,0,0,0.9)] transition-transform duration-300 ease-out"
+                  >
+                    <div className="rounded-[32px] bg-[#12060A] overflow-hidden border border-rose-200/15 flex flex-col">
+                      <div className="px-5 pt-3.5 pb-2.5 flex items-center justify-between bg-[#14060B]">
+                        <span className="text-[11px] font-semibold text-rose-200/80">
+                          {brandConfig.brandName}
+                        </span>
+                        <div className="w-16 h-3.5 rounded-lg bg-black border border-rose-200/10" />
+                        <span className="text-[11px] font-semibold text-rose-300">
+                          Offline
+                        </span>
+                      </div>
+
+                      <div className="relative mx-3 rounded-2xl overflow-hidden bg-[#1D0910] border border-rose-300/15 aspect-[4/5]">
+                        {brandConfig.sec2PhoneMode === "brand_logo" ? (
+                          <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-[#2F0B17] via-[#18060C] to-[#0D0306] text-center">
+                            {brandConfig.brandLogoUrl ? (
+                              <SafeUrlImage
+                                src={brandConfig.brandLogoUrl}
+                                alt={brandConfig.brandName}
+                                fallbackLabel={brandConfig.brandName}
+                                className="w-24 h-24 rounded-2xl object-cover border border-rose-400/30 shadow-2xl"
+                              />
+                            ) : (
+                              <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#2B0813] to-[#120408] flex items-center justify-center border border-rose-400/30 shadow-2xl p-3">
+                                <MaraLogoMark className="w-full h-full" />
+                              </div>
+                            )}
+                            <div className="mt-4 font-display font-extrabold text-lg text-white">
+                              {brandConfig.brandName}
+                            </div>
+                            <p className="mt-1 text-xs text-rose-200/75 leading-relaxed">
+                              {brandConfig.sec2PhoneCaption || "Aplikasi Kasir 100% Offline"}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="relative w-full h-full group">
+                            <SafeUrlImage
+                              src={phoneScreenImage}
+                              alt={brandConfig.sec2PhoneCaption || brandConfig.brandName}
+                              fallbackLabel={brandConfig.brandName}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            />
+                            <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#0D0306] via-[#0D0306]/75 to-transparent">
+                              <div className="text-xs font-bold text-white">
+                                {brandConfig.sec2PhoneMode === "app_preview" && activePhoneApp
+                                  ? activePhoneApp.name
+                                  : brandConfig.sec2PhoneCaption || brandConfig.brandName}
+                              </div>
+                              <div className="text-[11px] text-rose-200/80 mt-0.5">
+                                {activePhoneApp
+                                  ? `${activePhoneApp.version} • ${activePhoneApp.fileSize}`
+                                  : "100% Offline Android"}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-3.5 space-y-2.5 bg-[#12060A]">
+                        {activePhoneApp && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadApp(activePhoneApp)}
+                            className="w-full py-2.5 px-3 rounded-xl bg-[#FAF5F6] hover:bg-rose-100 text-[#140509] font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          >
+                            <Icon name="download" className="w-3.5 h-3.5" />
+                            <span>Unduh APK ({activePhoneApp.fileSize})</span>
+                          </button>
+                        )}
+                        <div className="w-24 h-1 mx-auto rounded-sm bg-rose-200/20" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              KATALOG APLIKASI MARA POS
+          ================================================================ */}
+          <section id="aplikasi" className="relative z-10 py-14 sm:py-20 bg-[#0A0406]">
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10 pb-6 border-b border-rose-200/10">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-rose-400 mb-2">
+                    {brandConfig.catalogEyebrow}
+                  </div>
+                  <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FAF5F6]">
+                    {brandConfig.catalogTitle}
+                  </h3>
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Icon
+                    name="search"
+                    className="w-4 h-4 text-rose-300/50 absolute left-3.5 top-1/2 -translate-y-1/2"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari jenis usaha..."
+                    className="pl-10 pr-4 py-2.5 rounded-xl bg-[#16070C] border border-rose-200/15 text-sm text-white placeholder-rose-200/40 focus:outline-none focus:border-rose-400/60 w-full"
+                  />
+                </div>
+              </div>
+
+              {filteredApps.length === 0 ? (
+                <div className="rounded-2xl bg-[#14070B] border border-rose-200/10 p-10 text-center">
+                  <p className="text-rose-200/75 text-sm">
+                    Tidak ada aplikasi yang sesuai dengan pencarian Anda.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="mt-4 px-5 py-2.5 rounded-xl bg-rose-600/20 border border-rose-400/30 text-rose-200 text-xs font-semibold cursor-pointer"
+                  >
+                    Tampilkan Semua
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredApps.map((item) => {
+                    const photos =
+                      Array.isArray(item.galleryUrls) && item.galleryUrls.length > 0
+                        ? item.galleryUrls
+                        : item.iconUrl
+                        ? [item.iconUrl]
+                        : [];
+                    const activeSlide =
+                      (cardPhotoIndexes[item.id] || 0) % Math.max(photos.length, 1);
+                    const currentPhoto = photos[activeSlide] || "";
+
+                    return (
+                      <article
+                        key={item.id}
+                        className="group rounded-2xl bg-gradient-to-b from-[#1B080F] to-[#110509] border border-rose-200/12 hover:border-rose-400/45 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-rose-950/60"
+                      >
+                        <div>
+                          <div
+                            onClick={() => openAppDetail(item, activeSlide)}
+                            className="relative aspect-[16/10] w-full overflow-hidden bg-[#1E0A11] cursor-pointer"
+                          >
+                            <SafeUrlImage
+                              src={currentPhoto}
+                              alt={`${item.name} foto ${activeSlide + 1}`}
+                              fallbackLabel={item.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#18070D] via-transparent to-black/30" />
+
+                            <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-semibold text-rose-100">
+                                <Icon name="smartphone" className="w-3 h-3 text-rose-400" />
+                                {item.platform}
+                              </span>
+
+                              <span className="px-2.5 py-1 rounded-md bg-rose-600/95 text-white text-[11px] font-bold shadow">
+                                {item.version}
+                              </span>
+                            </div>
+
+                            {photos.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => cycleCardPhoto(e, item.id, photos.length, -1)}
+                                  aria-label="Foto Sebelumnya"
+                                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
+                                >
+                                  <Icon name="chevronLeft" className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => cycleCardPhoto(e, item.id, photos.length, 1)}
+                                  aria-label="Foto Berikutnya"
+                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-black/65 hover:bg-rose-600 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
+                                >
+                                  <Icon name="chevronRight" className="w-4 h-4" />
+                                </button>
+
+                                <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/60">
+                                  {photos.map((_, idx) => (
+                                    <span
+                                      key={idx}
+                                      className={`h-1 rounded-sm transition-all ${
+                                        idx === activeSlide ? "w-4 bg-rose-400" : "w-1.5 bg-white/40"
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                              </>
+                            )}
+                          </div>
+
+                          <div className="p-5">
+                            <div className="flex items-start gap-3">
+                              <SafeUrlImage
+                                src={item.iconUrl}
+                                alt={item.name}
+                                fallbackLabel={item.name}
+                                className="w-11 h-11 rounded-xl object-cover shrink-0 border border-rose-300/20 shadow-md"
+                              />
+                              <div className="min-w-0">
+                                <h4 className="text-base font-bold text-[#FAF5F6] truncate group-hover:text-rose-200 transition-colors">
+                                  {item.name}
+                                </h4>
+                                <p className="text-xs text-[#C4A8B0] line-clamp-2 mt-1 leading-relaxed">
+                                  {item.tagline}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 pt-3 border-t border-rose-200/10 flex items-center justify-between text-xs text-rose-200/75">
+                              <span>Ukuran: {item.fileSize}</span>
+                              <span className="inline-flex items-center gap-1.5 font-medium text-rose-200">
+                                <Icon name="download" className="w-3.5 h-3.5 text-rose-400" />
+                                {(item.downloads || 0).toLocaleString()}x
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="px-5 pb-5 flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadApp(item)}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#9F1239] to-[#E11D48] hover:from-[#BE123C] hover:to-[#F43F5E] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer"
+                          >
+                            <Icon name="download" className="w-4 h-4" />
+                            <span>Unduh</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openAppDetail(item, 0)}
+                            className="py-2.5 px-3.5 rounded-xl bg-[#240B14] hover:bg-[#33101C] border border-rose-200/15 text-rose-200 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Icon name="eye" className="w-4 h-4" />
+                            <span>Detail</span>
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              SECTION 03: PRICE LIST (1 BULAN, 3 BULAN, 6 BULAN & LIFETIME)
+          ================================================================ */}
+          <section
+            id="harga"
+            className="relative z-10 bg-gradient-to-b from-[#12060A] to-[#0E0407] border-t border-rose-200/10 py-16 sm:py-24 lg:py-28"
+          >
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="text-center max-w-2xl mx-auto">
+                <div className="inline-flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-3">
+                  <span>03</span>
+                  <span className="w-8 h-px bg-rose-400/45" />
+                  <span>{brandConfig.sec3Tag}</span>
+                </div>
+
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                  {brandConfig.sec3Title}
+                </h2>
+
+                <p className="mt-3 text-sm sm:text-base text-[#C4A8B0] leading-relaxed">
+                  {brandConfig.sec3Desc}
+                </p>
+              </div>
+
+              <div className="mt-10 sm:mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+                {pricingPlans.map((plan) => {
+                  const displayPrice = plan.price || plan.monthlyPrice || "Rp 35.000";
+                  const displayPeriod = plan.period || plan.monthlyPeriod || "/ 1 bulan";
+                  const waOrderMsg = `Halo Admin ${brandConfig.brandName}, saya ingin memesan *${plan.name}* (${displayPrice} ${displayPeriod}). Mohon info cara aktivasinya.`;
+
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`rounded-2xl p-5 sm:p-6 flex flex-col justify-between transition-all relative ${
+                        plan.highlighted
+                          ? "bg-gradient-to-b from-[#330E1A] via-[#210811] to-[#140509] border-2 border-rose-500 shadow-2xl shadow-rose-950/80"
+                          : "bg-[#18070D] border border-rose-200/15 hover:border-rose-400/40"
+                      }`}
+                    >
+                      {plan.badge && (
+                        <div className="absolute -top-3 right-4 px-3 py-1 rounded-md bg-gradient-to-r from-rose-500 to-rose-700 text-white text-[11px] font-bold shadow">
+                          {plan.badge}
+                        </div>
+                      )}
+
+                      <div>
+                        <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+                        <p className="text-xs text-[#C4A8B0] mt-1.5 leading-relaxed">
+                          {plan.subtitle}
+                        </p>
+
+                        <div className="mt-5 pb-4 border-b border-rose-200/10">
+                          <div className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                            {displayPrice}
+                          </div>
+                          <div className="text-xs text-rose-200/75 mt-1">{displayPeriod}</div>
+                        </div>
+
+                        {plan.specialFeatureDesc && (
+                          <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-r from-rose-500/15 to-amber-500/10 border border-rose-400/30">
+                            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                              <Icon name="sparkles" className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                              <span>{plan.specialFeatureTitle || "Spesial Fitur"}</span>
+                            </div>
+                            <p className="mt-1.5 text-xs text-rose-100/90 leading-relaxed">
+                              {plan.specialFeatureDesc}
+                            </p>
+                          </div>
+                        )}
+
+                        <ul className="mt-4 space-y-2.5">
+                          {(plan.features || []).map((feat, i) => (
+                            <li
+                              key={i}
+                              className="flex items-start gap-2.5 text-xs text-rose-100/90 leading-relaxed"
+                            >
+                              <span className="w-4 h-4 rounded bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <Icon name="check" className="w-2.5 h-2.5" />
+                              </span>
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-6 pt-3 space-y-2">
+                        <a
+                          href={buildWhatsAppLink(waOrderMsg)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                            plan.highlighted
+                              ? "bg-gradient-to-r from-rose-500 to-[#BE123C] hover:from-rose-400 hover:to-[#E11D48] text-white shadow-lg shadow-rose-950"
+                              : "bg-[#FAF5F6] hover:bg-rose-100 text-[#140509]"
+                          }`}
+                        >
+                          <WhatsAppIcon className="w-4 h-4" />
+                          <span>{plan.ctaText || "Pesan Paket Ini"}</span>
+                        </a>
+
+                        <a
+                          href={buildTelegramLink()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-rose-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <TelegramIcon className="w-3.5 h-3.5 text-rose-300" />
+                          <span>Pesan via Telegram</span>
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              SECTION 04: KONTAK ADMIN
+          ================================================================ */}
+          <section id="kontak" className="relative z-10 py-16 sm:py-20 bg-[#0A0406]">
+            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#260913] via-[#17060C] to-[#0F0407] border border-rose-400/20 p-6 sm:p-10 shadow-2xl">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                  <div className="lg:col-span-7">
+                    <div className="text-xs font-semibold uppercase tracking-widest text-rose-400 mb-2">
+                      {brandConfig.sec4Tag}
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-snug">
+                      {brandConfig.sec4Title}
+                    </h2>
+                    <p className="mt-3 text-sm sm:text-base text-[#C4A8B0] max-w-xl leading-relaxed">
+                      {brandConfig.sec4Desc}
+                    </p>
+
+                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-rose-100/85">
+                      <div className="flex items-start gap-2.5">
+                        <Icon name="clock" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{brandConfig.operationalHours}</span>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <Icon name="mail" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{brandConfig.supportEmail}</span>
+                      </div>
+                      <div className="flex items-start gap-2.5 sm:col-span-2">
+                        <Icon name="mapPin" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                        <span>{brandConfig.officeAddress}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 flex flex-col gap-3">
+                    <a
+                      href={buildWhatsAppLink()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#9F1239] to-[#BE123C] hover:from-[#BE123C] hover:to-[#E11D48] text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-rose-950/70 transition-all active:scale-95"
+                    >
+                      <WhatsAppIcon className="w-4 h-4" />
+                      <span>Chat Admin WhatsApp</span>
+                    </a>
+
+                    <a
+                      href={buildTelegramLink()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-3.5 px-5 rounded-xl bg-[#240B14] hover:bg-[#33101C] border border-rose-400/30 text-rose-100 font-bold text-sm flex items-center justify-center gap-2.5 transition-all active:scale-95"
+                    >
+                      <TelegramIcon className="w-4 h-4 text-rose-300" />
+                      <span>Chat Admin Telegram</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </RevealBlock>
+          </section>
+
+          {/* ================================================================
+              FOOTER
+          ================================================================ */}
+          <footer className="relative z-10 bg-[#080305] border-t border-rose-200/10 py-8 sm:py-10">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div
+                onClick={handleSecretTap}
+                className="flex items-center gap-2.5 cursor-pointer select-none"
+              >
+                {brandConfig.brandLogoUrl ? (
+                  <SafeUrlImage
+                    src={brandConfig.brandLogoUrl}
+                    alt={brandConfig.brandName}
+                    fallbackLabel={brandConfig.brandName}
+                    className="w-7 h-7 rounded-lg object-cover border border-rose-400/25"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#2B0813] to-[#120408] border border-rose-400/30 flex items-center justify-center p-1">
+                    <MaraLogoMark className="w-full h-full" />
+                  </div>
+                )}
+                <div>
+                  <div className="font-bold text-sm text-white">{brandConfig.brandName}</div>
+                  <div className="text-xs text-rose-200/55">
+                    © {new Date().getFullYear()} {brandConfig.brandName}. Aplikasi Kasir Offline UMKM.
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-5 text-xs text-rose-200/75">
+                <a href="#aplikasi" className="hover:text-white">
+                  Aplikasi
+                </a>
+                <a href="#harga" className="hover:text-white">
+                  Harga
+                </a>
+                <a href="#kontak" className="hover:text-white">
+                  Kontak
+                </a>
+                <a href="#top" className="hover:text-white inline-flex items-center gap-1">
+                  <span>Ke atas</span>
+                  <Icon name="arrowUp" className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          </footer>
+
+          {/* ================================================================
+              MODAL DEMO / PLAY SHOWREEL INTERAKTIF
+          ================================================================ */}
+          {showreelModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+              <div className="w-full max-w-lg rounded-2xl bg-[#16070C] border border-rose-400/30 p-6 sm:p-8 shadow-2xl relative">
+                <button
+                  type="button"
+                  onClick={() => setShowreelModalOpen(false)}
+                  aria-label="Tutup"
+                  className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-white/5 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Icon name="x" className="w-4 h-4" />
+                </button>
+
+                <div className="text-xs font-bold uppercase tracking-widest text-rose-400 mb-2">
+                  {brandConfig.brandName}
+                </div>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                  {brandConfig.showreelTitle || "Cara Kerja Mara Pos Offline"}
+                </h3>
+                <p className="mt-3 text-sm text-[#C4A8B0] leading-relaxed">
+                  {brandConfig.showreelDesc}
+                </p>
+
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-[#210A12] border border-rose-200/10">
+                    <div className="font-bold text-white">1. Pilih Aplikasi</div>
+                    <div className="text-rose-200/70 mt-1">Sesuai jenis usaha Anda</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#210A12] border border-rose-200/10">
+                    <div className="font-bold text-white">2. Instal di Android</div>
+                    <div className="text-rose-200/70 mt-1">Langsung jalan offline</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#210A12] border border-rose-200/10">
+                    <div className="font-bold text-white">3. Aktivasi Kode</div>
+                    <div className="text-rose-200/70 mt-1">1, 3, 6 bulan / Lifetime</div>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+                  {brandConfig.showreelVideoUrl ? (
+                    <a
+                      href={brandConfig.showreelVideoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-sm text-center hover:from-rose-500 hover:to-[#BE123C]"
+                    >
+                      Tonton Video Demo
+                    </a>
+                  ) : (
+                    <a
+                      href="#aplikasi"
+                      onClick={() => setShowreelModalOpen(false)}
+                      className="flex-1 py-3 px-4 rounded-xl bg-[#FAF5F6] text-[#140509] font-bold text-sm text-center hover:bg-rose-100"
+                    >
+                      Lihat Katalog Aplikasi
+                    </a>
+                  )}
+                  <a
+                    href={buildWhatsAppLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 px-4 rounded-xl bg-[#240B14] border border-rose-400/25 text-rose-100 font-semibold text-sm text-center hover:bg-[#33101C]"
+                  >
+                    Tanya Admin
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              MODAL DETAIL APLIKASI, GALERI MULTI-FOTO & CHANGELOG
+          ================================================================ */}
+          {detailModalApp && (() => {
+            const photos =
+              Array.isArray(detailModalApp.galleryUrls) && detailModalApp.galleryUrls.length > 0
+                ? detailModalApp.galleryUrls
+                : detailModalApp.iconUrl
+                ? [detailModalApp.iconUrl]
+                : [];
+            const safeIdx = activeGalleryIdx % Math.max(photos.length, 1);
+            const activePhoto = photos[safeIdx] || "";
+
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md">
+                <div className="w-full max-w-xl max-h-[92vh] rounded-2xl bg-[#16070C] border border-rose-400/25 overflow-hidden shadow-2xl flex flex-col">
+                  <div className="relative aspect-[16/10] bg-[#240B14] shrink-0">
+                    <SafeUrlImage
+                      src={activePhoto}
+                      alt={`${detailModalApp.name} preview ${safeIdx + 1}`}
+                      fallbackLabel={detailModalApp.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#16070C] via-transparent to-black/40" />
+
+                    <button
+                      type="button"
+                      onClick={() => setDetailModalApp(null)}
+                      aria-label="Tutup"
+                      className="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 text-white hover:bg-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <Icon name="x" className="w-4 h-4" />
+                    </button>
+
+                    {photos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveGalleryIdx((safeIdx - 1 + photos.length) % photos.length)
+                          }
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer"
+                        >
+                          <Icon name="chevronLeft" className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveGalleryIdx((safeIdx + 1) % photos.length)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer"
+                        >
+                          <Icon name="chevronRight" className="w-4 h-4" />
+                        </button>
+                        <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-black/70 text-[11px] font-semibold text-white">
+                          Foto {safeIdx + 1} / {photos.length}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+                    {photos.length > 1 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        {photos.map((url, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setActiveGalleryIdx(idx)}
+                            className={`w-14 h-10 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                              idx === safeIdx
+                                ? "border-rose-500"
+                                : "border-transparent opacity-60 hover:opacity-100"
+                            }`}
+                          >
+                            <SafeUrlImage
+                              src={url}
+                              alt={`Thumb ${idx + 1}`}
+                              fallbackLabel={`${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-3.5">
+                      <SafeUrlImage
+                        src={detailModalApp.iconUrl}
+                        alt={detailModalApp.name}
+                        fallbackLabel={detailModalApp.name}
+                        className="w-12 h-12 rounded-xl object-cover border border-rose-300/20 shadow shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-bold text-white">{detailModalApp.name}</h3>
+                          <span className="px-2 py-0.5 rounded-md bg-rose-600 text-[11px] font-bold text-white">
+                            {detailModalApp.version}
+                          </span>
+                        </div>
+                        <p className="text-xs text-rose-200/75 mt-0.5">{detailModalApp.tagline}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5 text-center">
+                      <div className="p-2.5 rounded-xl bg-[#210A12] border border-rose-200/10">
+                        <div className="text-[11px] text-rose-200/60">Perangkat</div>
+                        <div className="text-xs sm:text-sm font-bold text-white mt-0.5">
+                          {detailModalApp.platform}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#210A12] border border-rose-200/10">
+                        <div className="text-[11px] text-rose-200/60">Ukuran</div>
+                        <div className="text-xs sm:text-sm font-bold text-white mt-0.5">
+                          {detailModalApp.fileSize}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#210A12] border border-rose-200/10">
+                        <div className="text-[11px] text-rose-200/60">Diunduh</div>
+                        <div className="text-xs sm:text-sm font-bold text-white mt-0.5">
+                          {(detailModalApp.downloads || 0).toLocaleString()}x
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-rose-300/80 mb-1.5">
+                        Tentang Aplikasi Ini
+                      </div>
+                      <p className="text-xs sm:text-sm text-rose-100/85 leading-relaxed whitespace-pre-line">
+                        {detailModalApp.description || detailModalApp.tagline}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-rose-300/80 mb-1.5">
+                        Pembaruan Versi ({detailModalApp.version})
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-[#100408] border border-rose-200/10 text-xs text-rose-100/85 leading-relaxed whitespace-pre-line">
+                        {detailModalApp.changelog || "• Pembaruan stabilitas dan performa."}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadApp(detailModalApp)}
+                        className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] hover:from-rose-500 hover:to-[#BE123C] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                      >
+                        <Icon name="download" className="w-4 h-4" />
+                        <span>Unduh Sekarang ({detailModalApp.fileSize})</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDetailModalApp(null)}
+                        className="px-5 py-3 rounded-xl bg-[#240B14] text-rose-100 text-sm font-semibold hover:bg-[#310F1B] cursor-pointer"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ================================================================
+              MODAL PANEL ADMIN RAHASIA (CTRL+SHIFT+A ATAU KETUK LOGO 5X)
+          ================================================================ */}
+          {adminOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-black/90 backdrop-blur-md">
+              <div className="w-full max-w-5xl max-h-[94vh] rounded-2xl bg-[#13060A] border border-rose-400/25 shadow-2xl flex flex-col overflow-hidden">
+                <div className="px-4 sm:px-6 py-3.5 bg-[#1C080F] border-b border-rose-200/10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-2 h-2 rounded-sm shrink-0 ${
+                        dbSynced ? "bg-rose-400 animate-pulse" : "bg-amber-400"
+                      }`}
+                    />
+                    <span className="font-bold text-sm text-white truncate">
+                      Panel Pengelola — {brandConfig.brandName}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {adminUnlocked && (
+                      <button
+                        type="button"
+                        onClick={handleManualSync}
+                        disabled={isSyncingNow}
+                        className="px-3 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600 border border-rose-400/30 text-rose-100 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Icon
+                          name="refresh"
+                          className={`w-3.5 h-3.5 ${isSyncingNow ? "animate-spin" : ""}`}
+                        />
+                        <span>{isSyncingNow ? "Menyinkronkan..." : "Sinkronkan"}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setAdminOpen(false)}
+                      className="w-8 h-8 rounded-lg bg-white/5 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <Icon name="x" className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {!adminUnlocked ? (
+                  <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center overflow-y-auto">
+                    <div className="w-12 h-12 rounded-xl bg-rose-600/20 border border-rose-400/30 flex items-center justify-center text-rose-300 mb-4">
+                      <Icon name="lock" className="w-6 h-6" />
+                    </div>
+                    <h4 className="text-lg font-bold text-white">Verifikasi Akses Admin</h4>
+                    <p className="text-xs sm:text-sm text-[#C4A8B0] max-w-xs mt-1.5">
+                      Masukkan PIN pengelola untuk mengatur aplikasi, layar HP, daftar harga, dan
+                      teks tampilan.
+                    </p>
+
+                    <form onSubmit={handleUnlockAdmin} className="mt-5 w-full max-w-xs space-y-3">
+                      <input
+                        type="password"
+                        value={pinInput}
+                        onChange={(e) => setPinInput(e.target.value)}
+                        placeholder="PIN Admin"
+                        autoFocus
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#0B0306] border border-rose-300/25 text-center text-sm text-white tracking-widest focus:outline-none focus:border-rose-400"
+                      />
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-sm cursor-pointer"
+                      >
+                        Masuk Panel
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <>
+                    {/* Tab Navigasi Admin */}
+                    <div className="px-4 sm:px-6 pt-1 bg-[#18070D] border-b border-rose-200/10 flex items-center gap-2 overflow-x-auto shrink-0">
+                      {[
+                        { id: "apps", label: `Aplikasi (${apps.length})` },
+                        { id: "pricing", label: `Price List (${pricingPlans.length})` },
+                        { id: "ui_text", label: "Layar HP, Foto & Teks" },
+                        { id: "sync", label: "Sinkronisasi" }
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setAdminTab(tab.id)}
+                          className={`px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
+                            adminTab === tab.id
+                              ? "border-rose-500 text-white"
+                              : "border-transparent text-rose-200/60 hover:text-white"
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+                      {/* ====================================================
+                          TAB 1: KELOLA APLIKASI & MULTI-FOTO
+                      ==================================================== */}
+                      {adminTab === "apps" && (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                          <form onSubmit={handleSaveApp} className="lg:col-span-7 space-y-3.5">
+                            <div className="flex items-center justify-between">
+                              <h4 className="text-sm font-bold text-white">
+                                {editingApp ? `Edit: ${editingApp.name}` : "Tambah Aplikasi Baru"}
+                              </h4>
+                              {editingApp && (
+                                <button
+                                  type="button"
+                                  onClick={startCreateApp}
+                                  className="text-xs text-rose-300 hover:text-white underline cursor-pointer"
+                                >
+                                  + Buat Baru
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Nama Aplikasi *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={appForm.name}
+                                  onChange={(e) => setAppForm({ ...appForm, name: e.target.value })}
+                                  placeholder="Mara Pos Toko & Warung"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Versi & Ukuran File
+                                </label>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <input
+                                    type="text"
+                                    value={appForm.version}
+                                    onChange={(e) =>
+                                      setAppForm({ ...appForm, version: e.target.value })
+                                    }
+                                    placeholder="v2.4.0"
+                                    className="w-full px-2.5 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={appForm.fileSize}
+                                    onChange={(e) =>
+                                      setAppForm({ ...appForm, fileSize: e.target.value })
+                                    }
+                                    placeholder="28 MB"
+                                    className="w-full px-2.5 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Perangkat
+                                </label>
+                                <select
+                                  value={appForm.platform}
+                                  onChange={(e) =>
+                                    setAppForm({ ...appForm, platform: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                >
+                                  <option value="Android">Android (HP & Tablet)</option>
+                                  <option value="Android Tablet">Android Tablet</option>
+                                  <option value="Desktop">Desktop</option>
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Tagline Singkat
+                                </label>
+                                <input
+                                  type="text"
+                                  value={appForm.tagline}
+                                  onChange={(e) =>
+                                    setAppForm({ ...appForm, tagline: e.target.value })
+                                  }
+                                  placeholder="Kasir khusus toko & warung..."
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Deskripsi Lengkap Aplikasi
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={appForm.description}
+                                onChange={(e) =>
+                                  setAppForm({ ...appForm, description: e.target.value })
+                                }
+                                placeholder="Jelaskan fitur utama aplikasi secara lengkap..."
+                                className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                              />
+                            </div>
+
+                            {/* Icon & Multi-Foto Gallery */}
+                            <div className="p-3.5 rounded-xl bg-[#1C080F] border border-rose-400/20 space-y-3">
+                              <div>
+                                <label className="block text-xs font-semibold text-rose-200 mb-1">
+                                  Link Gambar Icon Aplikasi (https://...)
+                                </label>
+                                <div className="flex items-center gap-2">
+                                  <SafeUrlImage
+                                    src={appForm.iconUrl}
+                                    alt="Preview Icon"
+                                    fallbackLabel={appForm.name || "MP"}
+                                    className="w-9 h-9 rounded-lg object-cover shrink-0"
+                                  />
+                                  <input
+                                    type="url"
+                                    value={appForm.iconUrl}
+                                    onChange={(e) =>
+                                      setAppForm({ ...appForm, iconUrl: e.target.value })
+                                    }
+                                    placeholder="https://.../icon-app.png"
+                                    className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="pt-2 border-t border-rose-200/10 space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <label className="text-xs font-semibold text-rose-200">
+                                    Link Foto Galeri / Screenshot (Bisa Lebih dari 1)
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={addGalleryField}
+                                    className="px-2.5 py-1 rounded-md bg-rose-600/30 hover:bg-rose-600 text-rose-100 hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Icon name="plus" className="w-3 h-3" />
+                                    <span>Tambah Foto</span>
+                                  </button>
+                                </div>
+
+                                {appForm.galleryUrls.map((url, idx) => (
+                                  <div key={idx} className="flex items-center gap-2">
+                                    <SafeUrlImage
+                                      src={url}
+                                      alt={`Foto ${idx + 1}`}
+                                      fallbackLabel={`${idx + 1}`}
+                                      className="w-10 h-8 rounded object-cover shrink-0"
+                                    />
+                                    <input
+                                      type="url"
+                                      value={url}
+                                      onChange={(e) => updateGalleryField(idx, e.target.value)}
+                                      placeholder={`Link Foto #${idx + 1} (https://...)`}
+                                      className="flex-1 px-3 py-1.5 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                    />
+                                    {appForm.galleryUrls.length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeGalleryField(idx)}
+                                        aria-label="Hapus foto"
+                                        className="p-1.5 rounded-lg bg-white/5 hover:bg-rose-600/40 text-rose-200 cursor-pointer"
+                                      >
+                                        <Icon name="x" className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Link Download File Aplikasi (.apk / Drive / Releases) *
+                              </label>
+                              <input
+                                type="url"
+                                required
+                                value={appForm.downloadUrl}
+                                onChange={(e) =>
+                                  setAppForm({ ...appForm, downloadUrl: e.target.value })
+                                }
+                                placeholder="https://.../marapos-v2.4.0.apk"
+                                className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Catatan Pembaruan (Changelog)
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={appForm.changelog}
+                                onChange={(e) =>
+                                  setAppForm({ ...appForm, changelog: e.target.value })
+                                }
+                                placeholder={"• Fitur baru...\n• Perbaikan performa..."}
+                                className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                              />
+                            </div>
+
+                            <button
+                              type="submit"
+                              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-sm cursor-pointer"
+                            >
+                              {editingApp ? "Simpan Perubahan Aplikasi" : "Publikasikan Aplikasi"}
+                            </button>
+                          </form>
+
+                          <div className="lg:col-span-5 space-y-2.5">
+                            <h4 className="text-sm font-bold text-white">Daftar Aplikasi</h4>
+                            <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                              {apps.map((item) => (
+                                <div
+                                  key={item.id}
+                                  className="p-3 rounded-xl bg-[#1B080F] border border-rose-200/10 flex items-center justify-between gap-2.5"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <SafeUrlImage
+                                      src={item.iconUrl}
+                                      alt={item.name}
+                                      fallbackLabel={item.name}
+                                      className="w-10 h-10 rounded-lg object-cover shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="text-xs sm:text-sm font-bold text-white truncate">
+                                        {item.name}
+                                      </div>
+                                      <div className="text-[11px] text-rose-200/70">
+                                        {item.version} • {(item.galleryUrls || []).length} foto •{" "}
+                                        {(item.downloads || 0).toLocaleString()}x
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditApp(item)}
+                                      className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/30 text-rose-200 cursor-pointer"
+                                      title="Edit"
+                                    >
+                                      <Icon name="edit" className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDelete({ type: "app", id: item.id })}
+                                      className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/40 text-rose-300 cursor-pointer"
+                                      title="Hapus"
+                                    >
+                                      <Icon name="trash" className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ====================================================
+                          TAB 2: KELOLA PRICE LIST
+                      ==================================================== */}
+                      {adminTab === "pricing" && (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                          <form onSubmit={handleSavePlan} className="lg:col-span-7 space-y-3.5">
+                            <div className="flex items-center justify-between">
+                              <h4 className="text-sm font-bold text-white">
+                                {editingPlan ? `Edit Paket: ${editingPlan.name}` : "Tambah Paket Harga"}
+                              </h4>
+                              {editingPlan && (
+                                <button
+                                  type="button"
+                                  onClick={startCreatePlan}
+                                  className="text-xs text-rose-300 hover:text-white underline cursor-pointer"
+                                >
+                                  + Buat Baru
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Nama Paket *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={planForm.name}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, name: e.target.value })
+                                  }
+                                  placeholder="Paket 1 Bulan / Lifetime"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Label Badge (Opsional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={planForm.badge}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, badge: e.target.value })
+                                  }
+                                  placeholder="Paling Diminati"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Nominal Harga *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={planForm.price}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, price: e.target.value })
+                                  }
+                                  placeholder="Rp 35.000"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Durasi / Masa Aktif
+                                </label>
+                                <input
+                                  type="text"
+                                  value={planForm.period}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, period: e.target.value })
+                                  }
+                                  placeholder="/ 1 bulan atau 1x bayar permanen"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Deskripsi Singkat Paket
+                              </label>
+                              <input
+                                type="text"
+                                value={planForm.subtitle}
+                                onChange={(e) =>
+                                  setPlanForm({ ...planForm, subtitle: e.target.value })
+                                }
+                                placeholder="Lisensi aktif 30 hari untuk 1 perangkat Android"
+                                className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                              />
+                            </div>
+
+                            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-400/25 space-y-2">
+                              <label className="block text-xs font-bold text-amber-200">
+                                Spesial Fitur Paket Ini
+                              </label>
+                              <input
+                                type="text"
+                                value={planForm.specialFeatureTitle}
+                                onChange={(e) =>
+                                  setPlanForm({ ...planForm, specialFeatureTitle: e.target.value })
+                                }
+                                placeholder="Spesial Fitur"
+                                className="w-full px-3 py-1.5 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                              <textarea
+                                rows={2}
+                                value={planForm.specialFeatureDesc}
+                                onChange={(e) =>
+                                  setPlanForm({ ...planForm, specialFeatureDesc: e.target.value })
+                                }
+                                placeholder="Jelaskan kelebihan khusus dari paket ini..."
+                                className="w-full px-3 py-1.5 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Daftar Poin Fitur (1 baris = 1 poin)
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={planForm.featuresText}
+                                onChange={(e) =>
+                                  setPlanForm({ ...planForm, featuresText: e.target.value })
+                                }
+                                placeholder={"Berjalan 100% offline\nBackup 1 file otomatis"}
+                                className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
+                              />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="inline-flex items-center gap-2 text-xs text-rose-200 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={planForm.highlighted}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, highlighted: e.target.checked })
+                                  }
+                                  className="rounded accent-rose-600"
+                                />
+                                <span>Tandai Paket Unggulan</span>
+                              </label>
+
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-rose-200/70">Urutan:</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={planForm.orderOrder}
+                                  onChange={(e) =>
+                                    setPlanForm({ ...planForm, orderOrder: e.target.value })
+                                  }
+                                  className="w-14 px-2 py-1 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white text-center"
+                                />
+                              </div>
+                            </div>
+
+                            <button
+                              type="submit"
+                              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-sm cursor-pointer"
+                            >
+                              {editingPlan ? "Simpan Perubahan Paket" : "Tambah Paket Harga"}
+                            </button>
+                          </form>
+
+                          <div className="lg:col-span-5 space-y-2.5">
+                            <h4 className="text-sm font-bold text-white">Daftar Paket Harga</h4>
+                            <div className="space-y-2">
+                              {pricingPlans.map((plan) => (
+                                <div
+                                  key={plan.id}
+                                  className="p-3 rounded-xl bg-[#1B080F] border border-rose-200/10 flex items-center justify-between gap-2"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs sm:text-sm font-bold text-white truncate">
+                                      {plan.name}
+                                    </div>
+                                    <div className="text-xs text-rose-300 mt-0.5">
+                                      {plan.price || plan.monthlyPrice}{" "}
+                                      {plan.period || plan.monthlyPeriod}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => startEditPlan(plan)}
+                                      className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/30 text-rose-200 cursor-pointer"
+                                    >
+                                      <Icon name="edit" className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDelete({ type: "plan", id: plan.id })}
+                                      className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/40 text-rose-300 cursor-pointer"
+                                    >
+                                      <Icon name="trash" className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ====================================================
+                          TAB 3: LAYAR HP SLIDE 2, LOGO BRAND, TEKS UI & KONTAK
+                      ==================================================== */}
+                      {adminTab === "ui_text" && (
+                        <form onSubmit={handleSaveBrandAndUiText} className="max-w-4xl space-y-5">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-sm font-bold text-white">
+                              Pengaturan Layar HP (Slide 2), Logo Brand, Teks UI & Kontak
+                            </h4>
+                            <button
+                              type="submit"
+                              className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-xs cursor-pointer shrink-0"
+                            >
+                              Simpan Semua
+                            </button>
+                          </div>
+
+                          {/* Blok 1: Layar HP Slide 2 & Logo Brand */}
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/25 space-y-3.5">
+                            <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
+                              1. Layar Mockup HP (Slide 2) & Logo Brand
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Mode Tampilan Layar HP (Slide 2)
+                                </label>
+                                <select
+                                  value={brandConfig.sec2PhoneMode || "custom_image"}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      sec2PhoneMode: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                >
+                                  <option value="custom_image">Gunakan Foto Link Layar HP</option>
+                                  <option value="brand_logo">Gunakan Logo Brand Mara Pos</option>
+                                  <option value="app_preview">
+                                    Ikuti Foto Aplikasi yang Dipilih
+                                  </option>
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Keterangan Bawah Layar HP
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.sec2PhoneCaption || ""}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      sec2PhoneCaption: e.target.value
+                                    })
+                                  }
+                                  placeholder="Antarmuka Kasir Cepat & Ringan"
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Link Foto Layar HP Slide 2 (https://...)
+                                </label>
+                                <div className="flex items-center gap-2">
+                                  <SafeUrlImage
+                                    src={brandConfig.sec2PhoneImageUrl}
+                                    alt="Layar HP"
+                                    fallbackLabel="HP"
+                                    className="w-10 h-10 rounded-lg object-cover shrink-0"
+                                  />
+                                  <input
+                                    type="url"
+                                    value={brandConfig.sec2PhoneImageUrl || ""}
+                                    onChange={(e) =>
+                                      setBrandConfig({
+                                        ...brandConfig,
+                                        sec2PhoneImageUrl: e.target.value
+                                      })
+                                    }
+                                    placeholder="https://.../foto-layar-hp.jpg"
+                                    className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Link Foto Logo Brand (Header & Footer)
+                                </label>
+                                <div className="flex items-center gap-2">
+                                  <SafeUrlImage
+                                    src={brandConfig.brandLogoUrl}
+                                    alt="Logo Brand"
+                                    fallbackLabel="MP"
+                                    className="w-10 h-10 rounded-lg object-cover shrink-0"
+                                  />
+                                  <input
+                                    type="url"
+                                    value={brandConfig.brandLogoUrl || ""}
+                                    onChange={(e) =>
+                                      setBrandConfig({
+                                        ...brandConfig,
+                                        brandLogoUrl: e.target.value
+                                      })
+                                    }
+                                    placeholder="https://.../logo-marapos.png"
+                                    className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Link Video Demo (Opsional — untuk Tombol Play di Hero)
+                              </label>
+                              <input
+                                type="url"
+                                value={brandConfig.showreelVideoUrl || ""}
+                                onChange={(e) =>
+                                  setBrandConfig({
+                                    ...brandConfig,
+                                    showreelVideoUrl: e.target.value
+                                  })
+                                }
+                                placeholder="https://youtube.com/watch?v=... (kosongkan jika hanya pop-up panduan)"
+                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Blok 2: Hero Section & PIN */}
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-200/15 space-y-3">
+                            <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
+                              2. Teks Bagian Atas (Hero) & PIN Admin
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Nama Brand
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.brandName}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, brandName: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Teks Eyebrow Atas
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.badgeText}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, badgeText: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  PIN Panel Admin
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.adminPin || "2026"}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, adminPin: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Utama Baris 1
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.heroTitleLine1}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      heroTitleLine1: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Utama Baris 2
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.heroTitleLine2}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      heroTitleLine2: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/75 mb-1">
+                                Deskripsi Utama
+                              </label>
+                              <textarea
+                                rows={2}
+                                value={brandConfig.heroSubtitle}
+                                onChange={(e) =>
+                                  setBrandConfig({ ...brandConfig, heroSubtitle: e.target.value })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Blok 3: Keunggulan & 3 Pilar */}
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-200/15 space-y-3">
+                            <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
+                              3. Teks Keunggulan & 3 Kartu Fitur
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <input
+                                type="text"
+                                value={brandConfig.sec1TitleLine1}
+                                onChange={(e) =>
+                                  setBrandConfig({
+                                    ...brandConfig,
+                                    sec1TitleLine1: e.target.value
+                                  })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                              <input
+                                type="text"
+                                value={brandConfig.sec1TitleLine2}
+                                onChange={(e) =>
+                                  setBrandConfig({
+                                    ...brandConfig,
+                                    sec1TitleLine2: e.target.value
+                                  })
+                                }
+                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              {[1, 2, 3].map((num) => (
+                                <div
+                                  key={num}
+                                  className="p-2.5 rounded-lg bg-[#110408] border border-rose-200/10 space-y-2"
+                                >
+                                  <input
+                                    type="text"
+                                    value={brandConfig[`pillar${num}Title`]}
+                                    onChange={(e) =>
+                                      setBrandConfig({
+                                        ...brandConfig,
+                                        [`pillar${num}Title`]: e.target.value
+                                      })
+                                    }
+                                    className="w-full px-2.5 py-1.5 rounded bg-[#0B0306] border border-rose-200/15 text-xs font-semibold text-white"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={brandConfig[`pillar${num}Desc`]}
+                                    onChange={(e) =>
+                                      setBrandConfig({
+                                        ...brandConfig,
+                                        [`pillar${num}Desc`]: e.target.value
+                                      })
+                                    }
+                                    className="w-full px-2.5 py-1.5 rounded bg-[#0B0306] border border-rose-200/15 text-xs text-rose-100"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Blok 4: Judul Slide 2, Harga & Kontak */}
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-200/15 space-y-3">
+                            <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
+                              4. Judul Slide 2, Harga & Kontak Admin
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Slide 2 Baris 1
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.sec2TitleLine1}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      sec2TitleLine1: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Slide 2 Baris 2
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.sec2TitleLine2}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      sec2TitleLine2: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Bagian Daftar Harga
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.sec3Title}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, sec3Title: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Judul Kotak Kontak Admin
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.sec4Title}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, sec4Title: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-rose-200/10">
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Nomor WhatsApp Admin (Awali 62...)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.whatsappNumber}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      whatsappNumber: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Username Telegram Admin (Tanpa @)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.telegramUsername}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      telegramUsername: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Email Dukungan
+                                </label>
+                                <input
+                                  type="email"
+                                  value={brandConfig.supportEmail}
+                                  onChange={(e) =>
+                                    setBrandConfig({ ...brandConfig, supportEmail: e.target.value })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-rose-200/75 mb-1">
+                                  Jam Layanan
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.operationalHours}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      operationalHours: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="submit"
+                            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-sm cursor-pointer"
+                          >
+                            Simpan Semua Perubahan
+                          </button>
+                        </form>
+                      )}
+
+                      {/* ====================================================
+                          TAB 4: SINKRONISASI CLOUD
+                      ==================================================== */}
+                      {adminTab === "sync" && (
+                        <div className="max-w-lg space-y-4">
+                          <div>
+                            <h4 className="text-sm font-bold text-white">
+                              Status & Sinkronisasi Database Cloud
+                            </h4>
+                            <p className="text-xs sm:text-sm text-[#C4A8B0] mt-1 leading-relaxed">
+                              {IS_FIREBASE_CONFIGURED
+                                ? "Koneksi database Firebase aktif sehingga semua pengunjung otomatis melihat pembaruan terbaru."
+                                : "API Key Firebase saat ini dikosongkan. Tempelkan konfigurasi Firebase baru Anda pada bagian FIREBASE_CONFIG di dalam index.html agar data tersimpan ke cloud."}
+                            </p>
+                          </div>
+
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/25 space-y-2.5 text-xs sm:text-sm">
+                            <div className="flex items-center justify-between">
+                              <span className="text-rose-200/75">Status Koneksi:</span>
+                              <span className="font-bold text-rose-200">
+                                {!IS_FIREBASE_CONFIGURED
+                                  ? "Belum Diisi (Mode Pratinjau Lokal)"
+                                  : dbSynced
+                                  ? "Terhubung Aktif"
+                                  : "Menyambungkan..."}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-rose-200/75">Project ID:</span>
+                              <span className="font-mono text-white">
+                                {IS_FIREBASE_CONFIGURED ? NAMESPACE_ID : "-"}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-rose-200/75">Sinkronisasi Terakhir:</span>
+                              <span className="text-white">{lastSyncTime || "-"}</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleManualSync}
+                            disabled={isSyncingNow}
+                            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <Icon
+                              name="refresh"
+                              className={`w-4 h-4 ${isSyncingNow ? "animate-spin" : ""}`}
+                            />
+                            <span>
+                              {isSyncingNow ? "Menyinkronkan..." : "Sinkronkan Data Sekarang"}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              MODAL KONFIRMASI HAPUS
+          ================================================================ */}
+          {confirmDelete && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+              <div className="w-full max-w-xs rounded-2xl bg-[#1A070D] border border-rose-400/30 p-5 text-center shadow-2xl">
+                <h4 className="text-base font-bold text-white">Konfirmasi Hapus</h4>
+                <p className="text-xs text-rose-200/75 mt-1.5">
+                  Data yang dihapus tidak dapat dikembalikan. Lanjutkan?
+                </p>
+                <div className="mt-5 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(null)}
+                    className="flex-1 py-2.5 rounded-xl bg-white/10 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExecuteDelete}
+                    className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Ya, Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              TOAST NOTIFICATION (TEMA BURGUNDY)
+          ================================================================ */}
+          {toast && (
+            <div className="fixed bottom-4 right-4 left-4 sm:left-auto z-[70] sm:max-w-sm px-4 py-3 rounded-xl bg-[#220911] border border-rose-400/40 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm text-white">
+              <span className="w-2 h-2 rounded-sm shrink-0 bg-rose-400" />
+              <span>{toast.message}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    );
+  </script>
+</body>
+</html>
