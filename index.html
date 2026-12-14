@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mara Pos — Aplikasi Kasir & Pembukuan Android Offline UMKM</title>
+  <title>Mara Pos — Ekosistem Kasir & Manajemen Bisnis Modern</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,19 +16,20 @@
     rel="stylesheet"
   />
 
-  <!-- React 18 & Babel -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- React 18 & Babel (CDN Cloudflare yang Stabil) -->
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
 
-  <!-- Firebase Modular SDK -->
+  <!-- Firebase Modular SDK v10 -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth,
       signInAnonymously
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
+      initializeFirestore,
       getFirestore,
       collection,
       doc,
@@ -44,8 +45,10 @@
 
     window.__FIREBASE_SDK__ = {
       initializeApp,
+      getApps,
       getAuth,
       signInAnonymously,
+      initializeFirestore,
       getFirestore,
       collection,
       doc,
@@ -65,16 +68,19 @@
     html {
       scroll-behavior: smooth;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      background-color: #090305;
+    }
+
+    body {
+      background-color: #090305;
+      color: #FAF5F6;
+      overflow-x: hidden;
+      margin: 0;
     }
 
     h1, h2, h3, h4, .font-display {
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    }
-
-    body {
-      background-color: #0A0406;
-      color: #FAF5F6;
-      overflow-x: hidden;
     }
 
     @keyframes spinSlow {
@@ -83,18 +89,8 @@
     }
 
     @keyframes floatRibbon {
-      0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
-      50% { transform: translateY(-14px) rotate(1.5deg) scale(1.015); }
-    }
-
-    @keyframes orbitSwirl {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes orbitSwirlReverse {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-12px) scale(1.015); }
     }
 
     @keyframes shimmerFlow {
@@ -109,21 +105,11 @@
     }
 
     .animate-spin-slow {
-      animation: spinSlow 20s linear infinite;
+      animation: spinSlow 22s linear infinite;
     }
 
     .animate-ribbon {
       animation: floatRibbon 9s ease-in-out infinite;
-    }
-
-    .animate-orbit-swirl {
-      transform-origin: 410px 330px;
-      animation: orbitSwirl 28s linear infinite;
-    }
-
-    .animate-orbit-swirl-reverse {
-      transform-origin: 410px 330px;
-      animation: orbitSwirlReverse 22s linear infinite;
     }
 
     .animate-shimmer-flow {
@@ -135,18 +121,8 @@
       animation: scrollDrop 2.4s ease-in-out infinite;
     }
 
-    /* Transisi gulir halus tanpa terpotong */
-    .reveal-section {
-      opacity: 0;
-      transform: translateY(24px);
-      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
-    }
-
-    .reveal-section.is-visible {
-      opacity: 1;
-      transform: translateY(0);
+    .hero-depth-text {
+      text-shadow: 0 12px 32px rgba(9, 3, 5, 0.92), 0 2px 10px rgba(9, 3, 5, 0.75);
     }
 
     ::-webkit-scrollbar {
@@ -154,7 +130,7 @@
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #0A0406;
+      background: #090305;
     }
     ::-webkit-scrollbar-thumb {
       background: #590D22;
@@ -165,7 +141,7 @@
     }
   </style>
 </head>
-<body class="bg-[#0A0406] text-[#FAF5F6] antialiased selection:bg-rose-700 selection:text-white">
+<body class="bg-[#090305] text-[#FAF5F6] antialiased selection:bg-rose-700 selection:text-white">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -183,13 +159,6 @@
       appId: "1:408433246733:web:f95baff12683c87b664b44"
     };
 
-    const IS_FIREBASE_CONFIGURED = Boolean(
-      FIREBASE_CONFIG.apiKey &&
-      FIREBASE_CONFIG.apiKey.trim() !== "" &&
-      FIREBASE_CONFIG.projectId &&
-      FIREBASE_CONFIG.projectId.trim() !== ""
-    );
-
     const NAMESPACE_ID = FIREBASE_CONFIG.projectId || "maraposapps";
 
     // ========================================================================
@@ -198,9 +167,9 @@
     const DEFAULT_BRAND_CONFIG = {
       brandName: "Mara Pos",
       brandLogoUrl: "",
-      badgeText: "Aplikasi Kasir & Pembukuan Android 100% Offline",
-      heroTitleLine1: "Kasir praktis per jenis usaha.",
-      heroTitleLine2: "Lancar tanpa kuota internet.",
+      badgeText: "Ekosistem Kasir & Manajemen Bisnis Modern",
+      heroTitleLine1: "Kelola bisnis cepat.",
+      heroTitleLine2: "Tumbuh tanpa batas.",
       heroSubtitle:
         "Setiap jenis usaha punya kebutuhan berbeda. Mara Pos hadir dengan aplikasi kasir khusus sesuai bidang bisnis Anda, tampilan seragam yang mudah dipelajari, dan data tersimpan aman di perangkat sendiri.",
       ctaPrimaryText: "Unduh Aplikasi",
@@ -564,6 +533,14 @@
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
           );
+        case "upload":
+          return (
+            <svg {...common}>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          );
         case "search":
           return (
             <svg {...common}>
@@ -656,7 +633,7 @@
     }
 
     // ========================================================================
-    // 4. ERROR BOUNDARY (MENCEGAH LAYAR GELAP JIKA TERJADI ERROR RUNTIME)
+    // 4. ERROR BOUNDARY (MENCEGAH LAYAR KOSONG/GELAP)
     // ========================================================================
     class ErrorBoundary extends React.Component {
       constructor(props) {
@@ -671,7 +648,7 @@
       render() {
         if (this.state.hasError) {
           return (
-            <div className="min-h-screen bg-[#0A0406] text-[#FAF5F6] flex items-center justify-center p-6">
+            <div className="min-h-screen bg-[#090305] text-[#FAF5F6] flex items-center justify-center p-6">
               <div className="max-w-md w-full rounded-2xl bg-[#18070D] border border-rose-400/30 p-6 text-center">
                 <h2 className="text-lg font-bold text-white">Gagal Memuat Halaman</h2>
                 <p className="mt-2 text-xs text-rose-200/80">{this.state.message}</p>
@@ -722,58 +699,12 @@
     }
 
     // ========================================================================
-    // 6. WRAPPER REVEAL HALUS SAAT SCROLL (TIDAK PERNAH TERPOTONG)
-    // ========================================================================
-    function RevealBlock({ children, className = "" }) {
-      const ref = useRef(null);
-      const [visible, setVisible] = useState(false);
-
-      useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-
-        if (!("IntersectionObserver" in window)) {
-          setVisible(true);
-          return;
-        }
-
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                setVisible(true);
-                observer.unobserve(el);
-              }
-            });
-          },
-          { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
-        );
-
-        observer.observe(el);
-        const fallback = setTimeout(() => setVisible(true), 800);
-
-        return () => {
-          observer.disconnect();
-          clearTimeout(fallback);
-        };
-      }, []);
-
-      return (
-        <div
-          ref={ref}
-          className={`reveal-section ${visible ? "is-visible" : ""} ${className}`}
-        >
-          {children}
-        </div>
-      );
-    }
-
-    // ========================================================================
-    // 7. APLIKASI UTAMA MARA POS
+    // 6. APLIKASI UTAMA MARA POS
     // ========================================================================
     function App() {
       const [fbContext, setFbContext] = useState(null);
       const [dbSynced, setDbSynced] = useState(false);
+      const [syncError, setSyncError] = useState("");
       const [lastSyncTime, setLastSyncTime] = useState("");
       const [isSyncingNow, setIsSyncingNow] = useState(false);
 
@@ -809,7 +740,7 @@
       const showToast = useCallback((message, type = "success") => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         setToast({ message, type });
-        toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+        toastTimerRef.current = setTimeout(() => setToast(null), 3500);
       }, []);
 
       // Form State: Aplikasi
@@ -881,20 +812,51 @@
         });
       };
 
-      // Inisialisasi Firebase
-      useEffect(() => {
-        if (!IS_FIREBASE_CONFIGURED) return;
+      const describeFirebaseError = (err) => {
+        const code = err?.code || "";
+        const msg = err?.message || "";
+        if (code === "permission-denied" || msg.includes("permission")) {
+          return "Akses ditolak (permission-denied). Pastikan kode firestore.rules sudah dipublish di Firebase Console.";
+        }
+        if (code === "unavailable" || msg.includes("offline")) {
+          return "Tidak dapat menjangkau server Firebase. Periksa koneksi internet Anda.";
+        }
+        if (code === "not-found") {
+          return "Database Firestore belum dibuat di Firebase Console project maraposapps.";
+        }
+        return msg || "Gagal menyambungkan ke Firebase Firestore.";
+      };
 
+      // ======================================================================
+      // INISIALISASI FIREBASE (DENGAN AUTO-DETECT LONG POLLING AGAR STABIL)
+      // ======================================================================
+      useEffect(() => {
         const bootFirebase = () => {
           const sdk = window.__FIREBASE_SDK__;
           if (!sdk) return;
           try {
-            const app = sdk.initializeApp(FIREBASE_CONFIG);
-            const db = sdk.getFirestore(app);
-            const auth = sdk.getAuth(app);
-            sdk.signInAnonymously(auth).catch(() => {});
+            const existingApps = sdk.getApps ? sdk.getApps() : [];
+            const app = existingApps.length > 0 ? existingApps[0] : sdk.initializeApp(FIREBASE_CONFIG);
+
+            let db;
+            try {
+              db = sdk.initializeFirestore(app, {
+                experimentalAutoDetectLongPolling: true,
+                useFetchStreams: false
+              });
+            } catch (e) {
+              db = sdk.getFirestore(app);
+            }
+
+            try {
+              const auth = sdk.getAuth(app);
+              sdk.signInAnonymously(auth).catch(() => {});
+            } catch (e) {}
+
             setFbContext({ sdk, db });
-          } catch (e) {}
+          } catch (err) {
+            setSyncError(describeFirebaseError(err));
+          }
         };
 
         if (window.__FIREBASE_SDK__) {
@@ -905,7 +867,9 @@
         }
       }, []);
 
-      // Listener Real-time Firestore
+      // ======================================================================
+      // LISTENER REAL-TIME FIRESTORE (AUTO-SYNC SEMUA PERANGKAT)
+      // ======================================================================
       useEffect(() => {
         if (!fbContext) return;
         const { sdk, db } = fbContext;
@@ -915,16 +879,19 @@
           appsCol,
           (snapshot) => {
             setDbSynced(true);
+            setSyncError("");
             setLastSyncTime(formatNowTime());
+
             if (snapshot.empty) {
-              INITIAL_APPS.forEach(async (item) => {
-                try {
-                  const { id, ...data } = item;
-                  await sdk.setDoc(
+              INITIAL_APPS.forEach((item) => {
+                const { id, ...data } = item;
+                sdk
+                  .setDoc(
                     sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id),
-                    data
-                  );
-                } catch (e) {}
+                    data,
+                    { merge: true }
+                  )
+                  .catch((err) => setSyncError(describeFirebaseError(err)));
               });
             } else {
               const list = snapshot.docs.map((d) => {
@@ -941,7 +908,10 @@
               setApps(list);
             }
           },
-          () => setDbSynced(false)
+          (err) => {
+            setDbSynced(false);
+            setSyncError(describeFirebaseError(err));
+          }
         );
 
         const pricingCol = sdk.collection(
@@ -957,14 +927,15 @@
           (snapshot) => {
             setLastSyncTime(formatNowTime());
             if (snapshot.empty) {
-              INITIAL_PRICING.forEach(async (plan) => {
-                try {
-                  const { id, ...data } = plan;
-                  await sdk.setDoc(
+              INITIAL_PRICING.forEach((plan) => {
+                const { id, ...data } = plan;
+                sdk
+                  .setDoc(
                     sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id),
-                    data
-                  );
-                } catch (e) {}
+                    data,
+                    { merge: true }
+                  )
+                  .catch(() => {});
               });
             } else {
               const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -972,7 +943,9 @@
               setPricingPlans(list);
             }
           },
-          () => {}
+          (err) => {
+            setSyncError(describeFirebaseError(err));
+          }
         );
 
         const brandDoc = sdk.doc(
@@ -990,17 +963,36 @@
             setLastSyncTime(formatNowTime());
             if (snap.exists()) {
               const data = snap.data();
-              setBrandConfig((prev) => ({
-                ...prev,
+
+              // Migrasi otomatis jika Firestore masih menyimpan judul bawaan versi lama
+              const hasLegacyHero =
+                data.heroTitleLine1 === "Kasir praktis per jenis usaha." ||
+                data.badgeText === "Aplikasi Kasir & Pembukuan Android 100% Offline";
+
+              const merged = {
+                ...DEFAULT_BRAND_CONFIG,
                 ...data,
                 sec2PhoneImageUrl:
-                  data.sec2PhoneImageUrl || data.sec2ImageUrl || prev.sec2PhoneImageUrl
-              }));
+                  data.sec2PhoneImageUrl || data.sec2ImageUrl || DEFAULT_BRAND_CONFIG.sec2PhoneImageUrl
+              };
+
+              if (hasLegacyHero) {
+                merged.badgeText = DEFAULT_BRAND_CONFIG.badgeText;
+                merged.heroTitleLine1 = DEFAULT_BRAND_CONFIG.heroTitleLine1;
+                merged.heroTitleLine2 = DEFAULT_BRAND_CONFIG.heroTitleLine2;
+                merged.heroSubtitle = DEFAULT_BRAND_CONFIG.heroSubtitle;
+                merged.playButtonLabel = DEFAULT_BRAND_CONFIG.playButtonLabel;
+                sdk.setDoc(brandDoc, merged, { merge: true }).catch(() => {});
+              }
+
+              setBrandConfig(merged);
             } else {
-              sdk.setDoc(brandDoc, DEFAULT_BRAND_CONFIG).catch(() => {});
+              sdk.setDoc(brandDoc, DEFAULT_BRAND_CONFIG, { merge: true }).catch(() => {});
             }
           },
-          () => {}
+          (err) => {
+            setSyncError(describeFirebaseError(err));
+          }
         );
 
         return () => {
@@ -1016,9 +1008,10 @@
         }
       }, [apps, selectedPhoneAppId]);
 
-      const handleManualSync = async () => {
+      // Tarik (Pull) Data Terbaru dari Firebase
+      const handlePullFromFirebase = async () => {
         if (!fbContext) {
-          showToast("Koneksi database belum siap.", "error");
+          showToast("SDK Firebase belum siap.", "error");
           return;
         }
         setIsSyncingNow(true);
@@ -1058,11 +1051,73 @@
           }
 
           setDbSynced(true);
+          setSyncError("");
           setLastSyncTime(formatNowTime());
-          showToast("Sinkronisasi dengan Firebase berhasil!", "success");
+          showToast("Data berhasil ditarik dari Firebase!", "success");
         } catch (err) {
           setDbSynced(false);
-          showToast("Gagal sinkronisasi. Periksa Firestore Rules di Firebase Console.", "error");
+          const msg = describeFirebaseError(err);
+          setSyncError(msg);
+          showToast(msg, "error");
+        } finally {
+          setIsSyncingNow(false);
+        }
+      };
+
+      // Kirim (Push) Semua Data Saat Ini ke Firebase
+      const handlePushAllToFirebase = async () => {
+        if (!fbContext) {
+          showToast("SDK Firebase belum siap.", "error");
+          return;
+        }
+        setIsSyncingNow(true);
+        const { sdk, db } = fbContext;
+        try {
+          const tasks = [];
+
+          // Push Brand Config
+          tasks.push(
+            sdk.setDoc(
+              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main"),
+              brandConfig,
+              { merge: true }
+            )
+          );
+
+          // Push Apps
+          apps.forEach((item) => {
+            const { id, ...data } = item;
+            tasks.push(
+              sdk.setDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id),
+                data,
+                { merge: true }
+              )
+            );
+          });
+
+          // Push Pricing
+          pricingPlans.forEach((plan) => {
+            const { id, ...data } = plan;
+            tasks.push(
+              sdk.setDoc(
+                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id),
+                data,
+                { merge: true }
+              )
+            );
+          });
+
+          await Promise.all(tasks);
+          setDbSynced(true);
+          setSyncError("");
+          setLastSyncTime(formatNowTime());
+          showToast("Seluruh data berhasil dikirim & disinkronkan ke Firebase!", "success");
+        } catch (err) {
+          setDbSynced(false);
+          const msg = describeFirebaseError(err);
+          setSyncError(msg);
+          showToast(msg, "error");
         } finally {
           setIsSyncingNow(false);
         }
@@ -1138,9 +1193,10 @@
       const handleDownloadApp = async (targetApp) => {
         if (!targetApp) return;
 
+        const nextCount = (Number(targetApp.downloads) || 0) + 1;
         setApps((prev) =>
           prev.map((item) =>
-            item.id === targetApp.id ? { ...item, downloads: (item.downloads || 0) + 1 } : item
+            item.id === targetApp.id ? { ...item, downloads: nextCount } : item
           )
         );
 
@@ -1148,7 +1204,10 @@
           try {
             const { sdk, db } = fbContext;
             const ref = sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", targetApp.id);
-            await sdk.updateDoc(ref, { downloads: sdk.increment(1) });
+            await sdk.updateDoc(ref, { downloads: sdk.increment(1) }).catch(async () => {
+              const { id, ...rest } = targetApp;
+              await sdk.setDoc(ref, { ...rest, downloads: nextCount }, { merge: true });
+            });
           } catch (err) {}
         }
 
@@ -1188,7 +1247,7 @@
         }
       };
 
-      // CRUD Aplikasi
+      // CRUD Aplikasi (Menggunakan setDoc merge agar selalu sukses)
       const startCreateApp = () => {
         setEditingApp(null);
         setAppForm(emptyAppForm);
@@ -1263,10 +1322,18 @@
           if (editingApp) {
             if (fbContext) {
               const { sdk, db } = fbContext;
-              await sdk.updateDoc(
+              await sdk.setDoc(
                 sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", editingApp.id),
-                payload
+                {
+                  ...payload,
+                  downloads: Number(editingApp.downloads) || 0,
+                  createdAt: editingApp.createdAt || Date.now()
+                },
+                { merge: true }
               );
+              setDbSynced(true);
+              setSyncError("");
+              setLastSyncTime(formatNowTime());
             }
             setApps((prev) =>
               prev.map((item) => (item.id === editingApp.id ? { ...item, ...payload } : item))
@@ -1280,15 +1347,20 @@
                 sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps"),
                 newRecord
               );
+              setDbSynced(true);
+              setSyncError("");
+              setLastSyncTime(formatNowTime());
             } else {
-              setApps((prev) => [{ id: `local-${Date.now()}`, ...newRecord }, ...prev]);
+              setApps((prev) => [{ id: `app-${Date.now()}`, ...newRecord }, ...prev]);
             }
             showToast(`Aplikasi "${payload.name}" berhasil ditambahkan.`, "success");
           }
           setEditingApp(null);
           setAppForm(emptyAppForm);
         } catch (err) {
-          showToast("Gagal menyimpan ke Firebase. Periksa Firestore Rules.", "error");
+          const msg = describeFirebaseError(err);
+          setSyncError(msg);
+          showToast(msg, "error");
         }
       };
 
@@ -1350,10 +1422,14 @@
           if (editingPlan) {
             if (fbContext) {
               const { sdk, db } = fbContext;
-              await sdk.updateDoc(
+              await sdk.setDoc(
                 sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", editingPlan.id),
-                payload
+                payload,
+                { merge: true }
               );
+              setDbSynced(true);
+              setSyncError("");
+              setLastSyncTime(formatNowTime());
             }
             setPricingPlans((prev) =>
               prev.map((p) => (p.id === editingPlan.id ? { ...p, ...payload } : p))
@@ -1366,6 +1442,9 @@
                 sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing"),
                 payload
               );
+              setDbSynced(true);
+              setSyncError("");
+              setLastSyncTime(formatNowTime());
             } else {
               setPricingPlans((prev) => [...prev, { id: `plan-${Date.now()}`, ...payload }]);
             }
@@ -1374,7 +1453,9 @@
           setEditingPlan(null);
           setPlanForm(emptyPlanForm);
         } catch (err) {
-          showToast("Gagal menyimpan paket harga.", "error");
+          const msg = describeFirebaseError(err);
+          setSyncError(msg);
+          showToast(msg, "error");
         }
       };
 
@@ -1402,7 +1483,7 @@
             showToast("Paket harga berhasil dihapus.", "success");
           }
         } catch (err) {
-          showToast("Gagal menghapus data.", "error");
+          showToast(describeFirebaseError(err), "error");
         } finally {
           setConfirmDelete(null);
         }
@@ -1418,10 +1499,15 @@
               brandConfig,
               { merge: true }
             );
+            setDbSynced(true);
+            setSyncError("");
+            setLastSyncTime(formatNowTime());
           }
           showToast("Pengaturan layar HP, foto, teks & kontak berhasil disimpan.", "success");
         } catch (err) {
-          showToast("Gagal menyimpan perubahan.", "error");
+          const msg = describeFirebaseError(err);
+          setSyncError(msg);
+          showToast(msg, "error");
         }
       };
 
@@ -1443,10 +1529,14 @@
         }
       ];
 
+      // Parallax halus untuk ornamen M 3D di Hero
+      const parallaxX = ((mousePos.x - 50) / 50) * -14;
+      const parallaxY = ((mousePos.y - 50) / 50) * -10;
+
       return (
         <div
           onMouseMove={handleMouseMove}
-          className="min-h-screen bg-[#0A0406] text-[#FAF5F6] overflow-x-hidden relative"
+          className="min-h-screen bg-[#090305] text-[#FAF5F6] overflow-x-hidden relative"
         >
           {/* Ambient Burgundy Cursor Glow */}
           <div
@@ -1459,12 +1549,12 @@
           {/* ================================================================
               HEADER NAVIGATION
           ================================================================ */}
-          <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#0A0406]/85 border-b border-rose-200/10">
+          <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#090305]/85 border-b border-rose-200/10">
             <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
               {/* Logo Brand (Ketuk 5x untuk Panel Admin) */}
               <div
                 onClick={handleSecretTap}
-                className="flex items-center gap-2.5 cursor-pointer select-none group"
+                className="flex items-center gap-2.5 cursor-pointer select-none group shrink-0"
               >
                 {brandConfig.brandLogoUrl ? (
                   <SafeUrlImage
@@ -1503,7 +1593,7 @@
               </nav>
 
               {/* Ikon WhatsApp & Telegram (Seragam Burgundy) */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={buildWhatsAppLink()}
                   target="_blank"
@@ -1538,7 +1628,7 @@
             </div>
 
             {mobileMenuOpen && (
-              <div className="md:hidden bg-[#12060A] border-b border-rose-200/10 px-5 py-4 space-y-1.5">
+              <div className="md:hidden bg-[#12060A] border-b border-rose-200/10 px-5 py-4 space-y-1">
                 {[
                   { href: "#keunggulan", label: "Keunggulan Offline" },
                   { href: "#tampilan", label: "Tampilan Aplikasi" },
@@ -1550,7 +1640,7 @@
                     key={navItem.href}
                     href={navItem.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block py-2 px-3 rounded-lg hover:bg-white/5 text-sm font-medium text-rose-100"
+                    className="block py-2.5 px-3 rounded-lg hover:bg-white/5 text-sm font-medium text-rose-100"
                   >
                     {navItem.label}
                   </a>
@@ -1560,200 +1650,210 @@
           </header>
 
           {/* ================================================================
-              HERO SECTION (HURUF "M" 3D + AKSEN MELINGKAR + TOMBOL PLAY)
+              HERO SECTION (HURUF "M" 3D DIPERBESAR + EFEK KEDALAMAN JUDUL)
           ================================================================ */}
           <section
             id="top"
-            className="relative z-10 pt-12 pb-16 sm:pt-20 sm:pb-28 lg:pt-24 lg:pb-32 overflow-hidden"
+            className="relative z-10 pt-12 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28 overflow-hidden"
           >
-            {/* Sculptural Burgundy 3D Ribbon "M" Mara Pos + Aksen Melingkar-Lingkar Interaktif */}
-            <div className="pointer-events-none absolute -right-24 top-4 sm:-right-8 lg:right-4 w-[400px] sm:w-[660px] lg:w-[800px] h-[440px] sm:h-[640px] opacity-90 animate-ribbon">
-              <svg viewBox="0 0 800 700" fill="none" className="w-full h-full">
-                <defs>
-                  <radialGradient id="maraOrbGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#E11D48" stopOpacity="0.45" />
-                    <stop offset="55%" stopColor="#590D22" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#0A0406" stopOpacity="0" />
-                  </radialGradient>
+            {/* Lapisan Belakang: Ornamen Huruf "M" 3D Mara Pos Diperbesar + Aksen Melingkar Terkunci Presisi */}
+            <div
+              className="pointer-events-none absolute -right-24 sm:-right-12 lg:-right-6 top-1/2 -translate-y-1/2 w-[470px] sm:w-[740px] lg:w-[920px] aspect-[8/7] z-0 opacity-90"
+              style={{
+                transform: `translate3d(${parallaxX}px, calc(-50% + ${parallaxY}px), 0)`,
+                transition: "transform 0.35s ease-out"
+              }}
+            >
+              <div className="w-full h-full animate-ribbon">
+                <svg viewBox="0 0 840 720" fill="none" className="w-full h-full">
+                  <defs>
+                    <radialGradient id="maraOrbGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#E11D48" stopOpacity="0.48" />
+                      <stop offset="55%" stopColor="#590D22" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#090305" stopOpacity="0" />
+                    </radialGradient>
 
-                  <linearGradient id="maraSwirlLoop1" x1="140" y1="110" x2="690" y2="590" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.55" />
-                    <stop offset="38%" stopColor="#BE123C" stopOpacity="0.45" />
-                    <stop offset="75%" stopColor="#4C0519" stopOpacity="0.65" />
-                    <stop offset="100%" stopColor="#FB7185" stopOpacity="0.25" />
-                  </linearGradient>
+                    <linearGradient id="maraSwirlLoop1" x1="140" y1="110" x2="700" y2="610" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.52" />
+                      <stop offset="38%" stopColor="#BE123C" stopOpacity="0.45" />
+                      <stop offset="75%" stopColor="#4C0519" stopOpacity="0.62" />
+                      <stop offset="100%" stopColor="#FB7185" stopOpacity="0.25" />
+                    </linearGradient>
 
-                  <linearGradient id="maraSwirlLoop2" x1="650" y1="120" x2="170" y2="560" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#FECDD3" stopOpacity="0.38" />
-                    <stop offset="50%" stopColor="#881337" stopOpacity="0.52" />
-                    <stop offset="100%" stopColor="#1F070E" stopOpacity="0.3" />
-                  </linearGradient>
+                    <linearGradient id="maraSwirlLoop2" x1="660" y1="120" x2="180" y2="570" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FECDD3" stopOpacity="0.36" />
+                      <stop offset="50%" stopColor="#881337" stopOpacity="0.52" />
+                      <stop offset="100%" stopColor="#1F070E" stopOpacity="0.28" />
+                    </linearGradient>
 
-                  <linearGradient id="maraRibbonDepth" x1="120" y1="520" x2="700" y2="120" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#3B0615" />
-                    <stop offset="35%" stopColor="#700B26" />
-                    <stop offset="70%" stopColor="#4C0519" />
-                    <stop offset="100%" stopColor="#26040E" />
-                  </linearGradient>
+                    <linearGradient id="maraRibbonDepth" x1="110" y1="540" x2="740" y2="120" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#3B0615" />
+                      <stop offset="35%" stopColor="#700B26" />
+                      <stop offset="70%" stopColor="#4C0519" />
+                      <stop offset="100%" stopColor="#26040E" />
+                    </linearGradient>
 
-                  <linearGradient id="maraRibbonMid" x1="110" y1="480" x2="690" y2="150" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#881337" />
-                    <stop offset="28%" stopColor="#C81040" />
-                    <stop offset="55%" stopColor="#9F1239" />
-                    <stop offset="82%" stopColor="#E11D48" />
-                    <stop offset="100%" stopColor="#7F1030" />
-                  </linearGradient>
+                    <linearGradient id="maraRibbonMid" x1="100" y1="500" x2="730" y2="140" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#881337" />
+                      <stop offset="28%" stopColor="#C81040" />
+                      <stop offset="55%" stopColor="#9F1239" />
+                      <stop offset="82%" stopColor="#E11D48" />
+                      <stop offset="100%" stopColor="#7F1030" />
+                    </linearGradient>
 
-                  <linearGradient id="maraRibbonRidge" x1="150" y1="450" x2="680" y2="140" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.45" />
-                    <stop offset="28%" stopColor="#FFE4E6" stopOpacity="0.92" />
-                    <stop offset="55%" stopColor="#FB7185" stopOpacity="0.85" />
-                    <stop offset="80%" stopColor="#FECDD3" stopOpacity="0.95" />
-                    <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.4" />
-                  </linearGradient>
+                    <linearGradient id="maraRibbonRidge" x1="140" y1="470" x2="710" y2="130" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.45" />
+                      <stop offset="28%" stopColor="#FFE4E6" stopOpacity="0.92" />
+                      <stop offset="55%" stopColor="#FB7185" stopOpacity="0.85" />
+                      <stop offset="80%" stopColor="#FECDD3" stopOpacity="0.95" />
+                      <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.4" />
+                    </linearGradient>
 
-                  <filter id="maraSoftGlow" x="-15%" y="-15%" width="130%" height="130%">
-                    <feGaussianBlur stdDeviation="10" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                </defs>
+                    <filter id="maraSoftGlow" x="-15%" y="-15%" width="130%" height="130%">
+                      <feGaussianBlur stdDeviation="10" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
 
-                <circle cx="430" cy="340" r="295" fill="url(#maraOrbGlow)" />
+                  <circle cx="430" cy="355" r="320" fill="url(#maraOrbGlow)" />
 
-                {/* Aksen Pita Melingkar-Lingkar Berputar Halus di Belakang Huruf M */}
-                <g className="animate-orbit-swirl">
-                  <path
-                    d="M155 430 C95 275, 225 90, 425 85 C625 80, 745 235, 675 395 C605 555, 385 625, 235 535 C120 465, 165 265, 355 215"
-                    stroke="url(#maraSwirlLoop1)"
-                    strokeWidth="34"
-                    strokeLinecap="round"
-                    opacity="0.58"
-                  />
-                  <ellipse
-                    cx="415"
-                    cy="335"
-                    rx="275"
-                    ry="170"
-                    transform="rotate(-18 415 335)"
-                    stroke="url(#maraSwirlLoop2)"
-                    strokeWidth="3.5"
-                    strokeDasharray="140 34 42 28"
-                    opacity="0.7"
-                  />
-                </g>
+                  {/* Aksen Pita Melingkar-Lingkar Berputar Presisi di Pusat SVG (430, 355) */}
+                  <g>
+                    <animateTransform
+                      attributeName="transform"
+                      type="rotate"
+                      from="0 430 355"
+                      to="360 430 355"
+                      dur="30s"
+                      repeatCount="indefinite"
+                    />
+                    <path
+                      d="M155 445 C90 280, 225 90, 435 85 C645 80, 770 245, 695 410 C620 575, 395 645, 240 555 C120 480, 170 275, 365 225"
+                      stroke="url(#maraSwirlLoop1)"
+                      strokeWidth="32"
+                      strokeLinecap="round"
+                      opacity="0.54"
+                    />
+                    <ellipse
+                      cx="430"
+                      cy="355"
+                      rx="295"
+                      ry="180"
+                      transform="rotate(-18 430 355)"
+                      stroke="url(#maraSwirlLoop2)"
+                      strokeWidth="3.5"
+                      strokeDasharray="140 34 42 28"
+                      opacity="0.65"
+                    />
+                  </g>
 
-                <g className="animate-orbit-swirl-reverse">
-                  <path
-                    d="M655 235 C715 385, 585 570, 395 575 C210 580, 105 430, 175 275 C240 130, 445 85, 580 170"
-                    stroke="url(#maraSwirlLoop2)"
-                    strokeWidth="22"
-                    strokeLinecap="round"
-                    opacity="0.5"
-                  />
-                  <ellipse
-                    cx="415"
-                    cy="335"
-                    rx="225"
-                    ry="290"
-                    transform="rotate(24 415 335)"
-                    stroke="#FB7185"
-                    strokeOpacity="0.22"
-                    strokeWidth="2"
-                    strokeDasharray="90 45"
-                  />
-                </g>
+                  <g>
+                    <animateTransform
+                      attributeName="transform"
+                      type="rotate"
+                      from="360 430 355"
+                      to="0 430 355"
+                      dur="24s"
+                      repeatCount="indefinite"
+                    />
+                    <path
+                      d="M675 245 C735 400, 600 590, 405 595 C215 600, 105 445, 175 285 C245 135, 455 90, 595 175"
+                      stroke="url(#maraSwirlLoop2)"
+                      strokeWidth="22"
+                      strokeLinecap="round"
+                      opacity="0.46"
+                    />
+                    <ellipse
+                      cx="430"
+                      cy="355"
+                      rx="235"
+                      ry="305"
+                      transform="rotate(24 430 355)"
+                      stroke="#FB7185"
+                      strokeOpacity="0.22"
+                      strokeWidth="2"
+                      strokeDasharray="90 45"
+                    />
+                  </g>
 
-                {/* HURUF "M" PITA 3D KHAS MARA POS */}
-                <g filter="url(#maraSoftGlow)">
-                  <path
-                    d="M196 340 C118 426, 128 538, 222 502 C302 470, 336 248, 396 226 C446 208, 376 426, 418 468 C464 514, 542 184, 616 154 C676 130, 526 460, 578 518 C616 560, 682 518, 728 456"
-                    stroke="url(#maraRibbonDepth)"
-                    strokeWidth="86"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  {/* HURUF "M" PITA 3D KHAS MARA POS (DIPERBESAR) */}
+                  <g filter="url(#maraSoftGlow)">
+                    <path
+                      d="M172 356 C86 452, 98 574, 202 534 C290 498, 330 250, 396 226 C452 206, 374 448, 420 494 C470 544, 558 178, 640 146 C706 120, 540 486, 598 550 C640 596, 714 550, 764 480"
+                      stroke="url(#maraRibbonDepth)"
+                      strokeWidth="94"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
 
-                  <path
-                    d="M190 330 C114 414, 128 524, 218 488 C298 456, 332 236, 392 214 C442 196, 372 414, 414 456 C460 502, 538 172, 612 142 C672 118, 522 448, 574 506 C612 548, 676 508, 722 448"
-                    stroke="url(#maraRibbonMid)"
-                    strokeWidth="58"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                    <path
+                      d="M166 346 C82 440, 98 560, 198 520 C286 484, 326 238, 392 214 C448 194, 370 436, 416 482 C466 532, 554 166, 636 134 C702 108, 536 474, 594 538 C636 584, 708 540, 758 472"
+                      stroke="url(#maraRibbonMid)"
+                      strokeWidth="64"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
 
-                  <path
-                    d="M188 332 C118 412, 134 514, 220 478 C298 446, 333 232, 391 211 C438 194, 374 408, 416 448 C460 490, 538 168, 610 140 C665 119, 522 442, 573 498 C610 538, 672 500, 716 444"
-                    stroke="#E11D48"
-                    strokeOpacity="0.55"
-                    strokeWidth="26"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                    <path
+                      d="M164 348 C86 438, 104 548, 200 508 C286 474, 327 234, 391 211 C444 192, 372 430, 418 474 C466 520, 554 162, 634 132 C694 109, 536 468, 593 530 C634 574, 702 532, 752 468"
+                      stroke="#E11D48"
+                      strokeOpacity="0.55"
+                      strokeWidth="28"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
 
-                  <path
-                    d="M182 340 C122 414, 140 504, 224 468 C298 436, 332 224, 389 205 C434 190, 376 400, 418 440 C462 482, 538 160, 608 134 C658 115, 522 434, 572 490 C606 528, 666 494, 708 444"
-                    stroke="url(#maraRibbonRidge)"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                    <path
+                      d="M158 356 C90 440, 110 538, 204 498 C286 464, 326 226, 389 205 C440 188, 374 422, 420 466 C468 512, 554 154, 632 126 C688 105, 536 460, 592 522 C630 564, 696 526, 744 468"
+                      stroke="url(#maraRibbonRidge)"
+                      strokeWidth="8.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
 
-                  <path
-                    d="M182 340 C122 414, 140 504, 224 468 C298 436, 332 224, 389 205 C434 190, 376 400, 418 440 C462 482, 538 160, 608 134 C658 115, 522 434, 572 490 C606 528, 666 494, 708 444"
-                    stroke="#FFF1F2"
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="animate-shimmer-flow"
-                    opacity="0.85"
-                  />
-                </g>
-
-                {/* Lingkaran Aksen Tipis Depan */}
-                <path
-                  d="M160 225 C285 110, 560 115, 675 265"
-                  stroke="url(#maraRibbonRidge)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray="12 18"
-                  opacity="0.45"
-                />
-                <path
-                  d="M655 545 C515 625, 260 610, 145 480"
-                  stroke="url(#maraRibbonRidge)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeDasharray="16 20"
-                  opacity="0.4"
-                />
-              </svg>
+                    <path
+                      d="M158 356 C90 440, 110 538, 204 498 C286 464, 326 226, 389 205 C440 188, 374 422, 420 466 C468 512, 554 154, 632 126 C688 105, 536 460, 592 522 C630 564, 696 526, 744 468"
+                      stroke="#FFF1F2"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="animate-shimmer-flow"
+                      opacity="0.88"
+                    />
+                  </g>
+                </svg>
+              </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-5 sm:px-8 relative">
+            {/* Gradasi Kedalaman Halus di Sisi Kiri Agar Judul Tetap Tajam & Menonjol */}
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#090305] via-[#090305]/65 to-transparent lg:via-[#090305]/45" />
+
+            {/* Konten Hero Utama (Lapisan Depan z-10) */}
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 relative z-10">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold tracking-wide text-rose-300 mb-5">
                   <span className="w-2 h-2 bg-rose-500 rotate-45 shrink-0" />
                   <span>{brandConfig.badgeText}</span>
                 </div>
 
-                <h1 className="text-[28px] sm:text-5xl lg:text-[62px] font-extrabold tracking-[-0.02em] leading-[1.22] sm:leading-[1.16] text-[#FAF5F6]">
+                <h1 className="hero-depth-text text-[32px] sm:text-5xl lg:text-[64px] font-extrabold tracking-[-0.025em] leading-[1.16] text-[#FAF5F6]">
                   <span className="block">{brandConfig.heroTitleLine1}</span>
                   <span className="block mt-1.5 sm:mt-2 bg-gradient-to-r from-[#FAF5F6] via-[#FECDD3] to-[#FB7185] bg-clip-text text-transparent">
                     {brandConfig.heroTitleLine2}
                   </span>
                 </h1>
 
-                <p className="mt-6 text-sm sm:text-base lg:text-lg text-[#D6C2C7] max-w-xl leading-relaxed">
+                <p className="hero-depth-text mt-6 text-sm sm:text-base lg:text-lg text-[#DFCDD1] max-w-xl leading-relaxed">
                   {brandConfig.heroSubtitle}
                 </p>
 
                 <div className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                   <a
                     href="#aplikasi"
-                    className="inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-[#FAF5F6] hover:bg-rose-100 text-[#140509] font-bold text-sm shadow-xl shadow-black/40 transition-all hover:-translate-y-0.5 active:translate-y-0"
+                    className="inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-[#FAF5F6] hover:bg-rose-100 text-[#140509] font-bold text-sm shadow-xl shadow-black/50 transition-all hover:-translate-y-0.5 active:translate-y-0"
                   >
                     <span>{brandConfig.ctaPrimaryText}</span>
                     <span className="w-6 h-6 rounded-md bg-[#140509] text-white flex items-center justify-center">
@@ -1763,7 +1863,7 @@
 
                   <a
                     href="#harga"
-                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#1C0910]/90 hover:bg-[#2B0E18] text-rose-100 font-semibold text-sm border border-rose-300/20 transition-all"
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#1C0910]/90 hover:bg-[#2B0E18] text-rose-100 font-semibold text-sm border border-rose-300/20 backdrop-blur-md transition-all"
                   >
                     <span>{brandConfig.ctaSecondaryText}</span>
                     <Icon name="arrowRight" className="w-4 h-4 text-rose-400" />
@@ -1795,21 +1895,21 @@
                 >
                   <svg
                     viewBox="0 0 120 120"
-                    className="w-full h-full animate-spin-slow text-rose-200/85"
+                    className="w-full h-full animate-spin-slow text-rose-200/90"
                   >
                     <defs>
                       <path
                         id="playWheelPath"
-                        d="M 60, 60 m -46, 0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0"
+                        d="M 60, 60 m -47, 0 a 47,47 0 1,1 94,0 a 47,47 0 1,1 -94,0"
                       />
                     </defs>
                     <text
                       fontSize="6.7"
                       fontWeight="700"
-                      letterSpacing="1.15"
+                      letterSpacing="1.25"
                       fill="currentColor"
                     >
-                      <textPath href="#playWheelPath" textLength="282" lengthAdjust="spacing">
+                      <textPath href="#playWheelPath">
                         {brandConfig.playButtonLabel ||
                           "EKOSISTEM KASIR OFFLINE • MARA POS • MURAH AMAN • "}
                       </textPath>
@@ -1822,14 +1922,14 @@
               </div>
             </div>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#12060A]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 z-[2] bg-gradient-to-b from-transparent to-[#110509]" />
           </section>
 
           {/* ================================================================
               SECTION 01: KEUNGGULAN UTAMA (3 KARTU KACA INTERAKTIF)
           ================================================================ */}
-          <section id="keunggulan" className="relative z-10 bg-[#12060A] py-16 sm:py-24 lg:py-28">
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+          <section id="keunggulan" className="relative z-10 bg-[#110509] py-16 sm:py-24 lg:py-28">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 <div className="lg:col-span-5">
                   <div className="flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-4">
@@ -1838,7 +1938,7 @@
                     <span>{brandConfig.sec1Tag}</span>
                   </div>
 
-                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.22] text-[#FAF5F6]">
                     <span className="block">{brandConfig.sec1TitleLine1}</span>
                     <span className="block mt-1">{brandConfig.sec1TitleLine2}</span>
                   </h2>
@@ -1871,7 +1971,7 @@
                           onClick={() => setActivePillarIndex(idx)}
                           className={`rounded-2xl p-5 sm:p-6 transition-all duration-300 cursor-pointer border backdrop-blur-xl flex flex-col justify-between ${
                             isActive
-                              ? "bg-gradient-to-b from-[#340E1B] to-[#1A070D] border-rose-400/50 shadow-2xl shadow-rose-950/80 sm:-translate-y-2.5"
+                              ? "bg-gradient-to-b from-[#340E1B] to-[#1A070D] border-rose-400/50 shadow-2xl shadow-rose-950/80 sm:-translate-y-2"
                               : "bg-[#19080E]/85 border-rose-200/10 hover:border-rose-300/30 opacity-90"
                           }`}
                         >
@@ -1914,14 +2014,14 @@
                   </div>
                 </div>
               </div>
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
               METRICS BAND
           ================================================================ */}
           <section className="relative z-10 bg-gradient-to-r from-[#210810] via-[#3A0E1D] to-[#210810] border-y border-rose-300/15 py-12 sm:py-16">
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-4 text-center">
                 <div className="lg:border-r lg:border-rose-200/15 px-2">
                   <div className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#FAF5F6]">
@@ -1959,7 +2059,7 @@
                   </div>
                 </div>
               </div>
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
@@ -1967,9 +2067,9 @@
           ================================================================ */}
           <section
             id="tampilan"
-            className="relative z-10 py-16 sm:py-24 lg:py-28 bg-gradient-to-b from-[#0A0406] via-[#110509] to-[#0A0406]"
+            className="relative z-10 py-16 sm:py-24 lg:py-28 bg-gradient-to-b from-[#090305] via-[#110509] to-[#090305]"
           >
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
                 <div className="lg:col-span-6">
                   <div className="flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-4">
@@ -1978,7 +2078,7 @@
                     <span>{brandConfig.sec2Tag}</span>
                   </div>
 
-                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                  <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.22] text-[#FAF5F6]">
                     <span className="block">{brandConfig.sec2TitleLine1}</span>
                     <span className="block mt-1">{brandConfig.sec2TitleLine2}</span>
                   </h2>
@@ -2048,9 +2148,9 @@
                     style={{
                       transform: `perspective(1000px) rotateX(${phoneTilt.rx}deg) rotateY(${phoneTilt.ry}deg) rotateZ(-2.5deg)`
                     }}
-                    className="relative w-[275px] sm:w-[310px] rounded-[42px] p-3 bg-gradient-to-b from-[#3E1321] via-[#1C070E] to-[#0D0306] border border-rose-300/30 shadow-[0_32px_90px_rgba(0,0,0,0.9)] transition-transform duration-300 ease-out"
+                    className="relative w-[265px] sm:w-[305px] rounded-[40px] p-3 bg-gradient-to-b from-[#3E1321] via-[#1C070E] to-[#0D0306] border border-rose-300/30 shadow-[0_32px_90px_rgba(0,0,0,0.9)] transition-transform duration-300 ease-out"
                   >
-                    <div className="rounded-[32px] bg-[#12060A] overflow-hidden border border-rose-200/15 flex flex-col">
+                    <div className="rounded-[30px] bg-[#12060A] overflow-hidden border border-rose-200/15 flex flex-col">
                       <div className="px-5 pt-3.5 pb-2.5 flex items-center justify-between bg-[#14060B]">
                         <span className="text-[11px] font-semibold text-rose-200/80">
                           {brandConfig.brandName}
@@ -2124,14 +2224,14 @@
                   </div>
                 </div>
               </div>
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
               KATALOG APLIKASI MARA POS
           ================================================================ */}
-          <section id="aplikasi" className="relative z-10 py-14 sm:py-20 bg-[#0A0406]">
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+          <section id="aplikasi" className="relative z-10 py-14 sm:py-20 bg-[#090305]">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10 pb-6 border-b border-rose-200/10">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-widest text-rose-400 mb-2">
@@ -2297,7 +2397,7 @@
                   })}
                 </div>
               )}
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
@@ -2305,9 +2405,9 @@
           ================================================================ */}
           <section
             id="harga"
-            className="relative z-10 bg-gradient-to-b from-[#12060A] to-[#0E0407] border-t border-rose-200/10 py-16 sm:py-24 lg:py-28"
+            className="relative z-10 bg-gradient-to-b from-[#110509] to-[#0C0306] border-t border-rose-200/10 py-16 sm:py-24 lg:py-28"
           >
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="text-center max-w-2xl mx-auto">
                 <div className="inline-flex items-center gap-3 text-xs font-semibold tracking-widest text-rose-300/85 mb-3">
                   <span>03</span>
@@ -2315,7 +2415,7 @@
                   <span>{brandConfig.sec3Tag}</span>
                 </div>
 
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.25] text-[#FAF5F6]">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-[1.22] text-[#FAF5F6]">
                   {brandConfig.sec3Title}
                 </h2>
 
@@ -2414,14 +2514,14 @@
                   );
                 })}
               </div>
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
               SECTION 04: KONTAK ADMIN (RINGKAS — TANPA JAM, ALAMAT & EMAIL)
           ================================================================ */}
-          <section id="kontak" className="relative z-10 py-16 sm:py-20 bg-[#0A0406]">
-            <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
+          <section id="kontak" className="relative z-10 py-16 sm:py-20 bg-[#090305]">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#260913] via-[#17060C] to-[#0F0407] border border-rose-400/20 p-6 sm:p-10 shadow-2xl">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                   <div className="lg:col-span-7">
@@ -2459,13 +2559,13 @@
                   </div>
                 </div>
               </div>
-            </RevealBlock>
+            </div>
           </section>
 
           {/* ================================================================
               FOOTER
           ================================================================ */}
-          <footer className="relative z-10 bg-[#080305] border-t border-rose-200/10 py-8 sm:py-10">
+          <footer className="relative z-10 bg-[#070204] border-t border-rose-200/10 py-8 sm:py-10">
             <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div
                 onClick={handleSecretTap}
@@ -2767,7 +2867,7 @@
                     {adminUnlocked && (
                       <button
                         type="button"
-                        onClick={handleManualSync}
+                        onClick={handlePullFromFirebase}
                         disabled={isSyncingNow}
                         className="px-3 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600 border border-rose-400/30 text-rose-100 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
@@ -3336,7 +3436,7 @@
                       ==================================================== */}
                       {adminTab === "ui_text" && (
                         <form onSubmit={handleSaveBrandAndUiText} className="max-w-4xl space-y-5">
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <h4 className="text-sm font-bold text-white">
                               Pengaturan Layar HP (Slide 2), Logo Brand, Teks UI & Kontak
                             </h4>
@@ -3510,7 +3610,7 @@
                               </div>
                               <div>
                                 <label className="block text-xs text-rose-200/75 mb-1">
-                                  Teks Eyebrow Atas
+                                  Teks Kecil di Atas Judul
                                 </label>
                                 <input
                                   type="text"
@@ -3573,7 +3673,7 @@
 
                             <div>
                               <label className="block text-xs text-rose-200/75 mb-1">
-                                Deskripsi Utama
+                                Deskripsi di Bawah Judul
                               </label>
                               <textarea
                                 rows={2}
@@ -3761,18 +3861,17 @@
                       )}
 
                       {/* ====================================================
-                          TAB 4: SINKRONISASI CLOUD
+                          TAB 4: SINKRONISASI CLOUD (PULL & PUSH + DIAGNOSA)
                       ==================================================== */}
                       {adminTab === "sync" && (
-                        <div className="max-w-lg space-y-4">
+                        <div className="max-w-xl space-y-4">
                           <div>
                             <h4 className="text-sm font-bold text-white">
-                              Status & Sinkronisasi Database Cloud
+                              Status & Sinkronisasi Database Firebase
                             </h4>
                             <p className="text-xs sm:text-sm text-[#C4A8B0] mt-1 leading-relaxed">
-                              Koneksi database Firebase tertanam langsung pada website ini sehingga
-                              semua pengunjung dari perangkat mana pun otomatis melihat pembaruan
-                              terbaru secara real-time.
+                              Setiap perubahan otomatis tersimpan ke Firebase Firestore agar seluruh
+                              pengunjung melihat data yang sama secara real-time.
                             </p>
                           </div>
 
@@ -3780,7 +3879,7 @@
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Status Koneksi:</span>
                               <span className="font-bold text-rose-200">
-                                {dbSynced ? "Terhubung Aktif" : "Menyambungkan..."}
+                                {dbSynced ? "Terhubung Aktif (Real-time)" : "Belum Tersinkron"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
@@ -3793,20 +3892,37 @@
                             </div>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={handleManualSync}
-                            disabled={isSyncingNow}
-                            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
-                          >
-                            <Icon
-                              name="refresh"
-                              className={`w-4 h-4 ${isSyncingNow ? "animate-spin" : ""}`}
-                            />
-                            <span>
-                              {isSyncingNow ? "Menyinkronkan..." : "Sinkronkan Data Sekarang"}
-                            </span>
-                          </button>
+                          {syncError && (
+                            <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-100 leading-relaxed">
+                              <div className="font-bold text-rose-300 mb-1">Kendala Koneksi:</div>
+                              <div>{syncError}</div>
+                            </div>
+                          )}
+
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <button
+                              type="button"
+                              onClick={handlePullFromFirebase}
+                              disabled={isSyncingNow}
+                              className="flex-1 px-4 py-3 rounded-xl bg-[#240B14] hover:bg-[#33101C] border border-rose-400/30 text-rose-100 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <Icon
+                                name="refresh"
+                                className={`w-4 h-4 ${isSyncingNow ? "animate-spin" : ""}`}
+                              />
+                              <span>Tarik Data dari Firebase (Pull)</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={handlePushAllToFirebase}
+                              disabled={isSyncingNow}
+                              className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] hover:from-rose-500 hover:to-[#BE123C] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                              <Icon name="upload" className="w-4 h-4" />
+                              <span>Kirim Data ke Firebase (Push)</span>
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>
