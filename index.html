@@ -172,15 +172,15 @@
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
     // ========================================================================
-    // 1. KONFIGURASI FIREBASE (TEMPELKAN API KEY BARU ANDA DI SINI)
+    // 1. KONFIGURASI FIREBASE MARA POS (TERTANAM LANGSUNG)
     // ========================================================================
     const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyC5hYV0lIb0B7_5nbd1Ujq5vUguttD-bwA",
-  authDomain: "maraposapps.firebaseapp.com",
-  projectId: "maraposapps",
-  storageBucket: "maraposapps.firebasestorage.app",
-  messagingSenderId: "408433246733",
-  appId: "1:408433246733:web:f95baff12683c87b664b44",
+      apiKey: "AIzaSyC5hYV0lIb0B7_5nbd1Ujq5vUguttD-bwA",
+      authDomain: "maraposapps.firebaseapp.com",
+      projectId: "maraposapps",
+      storageBucket: "maraposapps.firebasestorage.app",
+      messagingSenderId: "408433246733",
+      appId: "1:408433246733:web:f95baff12683c87b664b44"
     };
 
     const IS_FIREBASE_CONFIGURED = Boolean(
@@ -190,7 +190,7 @@
       FIREBASE_CONFIG.projectId.trim() !== ""
     );
 
-    const NAMESPACE_ID = FIREBASE_CONFIG.projectId || "marapos-local";
+    const NAMESPACE_ID = FIREBASE_CONFIG.projectId || "maraposapps";
 
     // ========================================================================
     // 2. DATA PROFIL BRAND "MARA POS" & PENGATURAN UI BAWAAN
@@ -198,14 +198,14 @@
     const DEFAULT_BRAND_CONFIG = {
       brandName: "Mara Pos",
       brandLogoUrl: "",
-      badgeText: "Ekosistem Kasir & Manajemen Bisnis Modern",
-      heroTitleLine1: "Kelola Bisnis Cepat.",
-      heroTitleLine2: "Tumbuh Tanpa Batas.",
+      badgeText: "Aplikasi Kasir & Pembukuan Android 100% Offline",
+      heroTitleLine1: "Kasir praktis per jenis usaha.",
+      heroTitleLine2: "Lancar tanpa kuota internet.",
       heroSubtitle:
         "Setiap jenis usaha punya kebutuhan berbeda. Mara Pos hadir dengan aplikasi kasir khusus sesuai bidang bisnis Anda, tampilan seragam yang mudah dipelajari, dan data tersimpan aman di perangkat sendiri.",
       ctaPrimaryText: "Unduh Aplikasi",
       ctaSecondaryText: "Lihat Daftar Harga",
-      playButtonLabel: "• EKOSISTEM KASIR OFFLINE • MARA POS • MURAH AMAN •",
+      playButtonLabel: "EKOSISTEM KASIR OFFLINE • MARA POS • MURAH AMAN • ",
       showreelTitle: "Cara Kerja Mara Pos Offline",
       showreelVideoUrl: "",
       showreelDesc:
@@ -251,7 +251,7 @@
 
       // Section 03: Price List
       sec3Tag: "LISENSI & HARGA",
-      sec3Title: "PILIHAN PAKET",
+      sec3Title: "Pilih paket 1, 3, 6 bulan atau lifetime",
       sec3Desc:
         "Aktivasi lisensi offline menggunakan kode unik per perangkat tanpa perlu login akun online.",
 
@@ -264,9 +264,6 @@
       // Kontak & Keamanan
       whatsappNumber: "6281234567890",
       telegramUsername: "marapos_official",
-      supportEmail: "admin@marapos.id",
-      officeAddress: "Indonesia • Layanan Dukungan Online UMKM",
-      operationalHours: "Senin - Sabtu, 08.00 – 21.00 WIB",
       adminPin: "2026"
     };
 
@@ -614,27 +611,6 @@
               <polyline points="20 6 9 17 4 12" />
             </svg>
           );
-        case "clock":
-          return (
-            <svg {...common}>
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          );
-        case "mail":
-          return (
-            <svg {...common}>
-              <rect x="2" y="4" width="20" height="16" rx="2" />
-              <polyline points="22 6 12 13 2 6" />
-            </svg>
-          );
-        case "mapPin":
-          return (
-            <svg {...common}>
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-          );
         case "refresh":
           return (
             <svg {...common}>
@@ -905,7 +881,7 @@
         });
       };
 
-      // Inisialisasi Firebase (Hanya berjalan jika API Key sudah diisi)
+      // Inisialisasi Firebase
       useEffect(() => {
         if (!IS_FIREBASE_CONFIGURED) return;
 
@@ -1041,12 +1017,8 @@
       }, [apps, selectedPhoneAppId]);
 
       const handleManualSync = async () => {
-        if (!IS_FIREBASE_CONFIGURED) {
-          showToast("Tempelkan API Key Firebase baru di dalam index.html terlebih dahulu.", "error");
-          return;
-        }
         if (!fbContext) {
-          showToast("Koneksi cloud belum siap.", "error");
+          showToast("Koneksi database belum siap.", "error");
           return;
         }
         setIsSyncingNow(true);
@@ -1090,7 +1062,7 @@
           showToast("Sinkronisasi dengan Firebase berhasil!", "success");
         } catch (err) {
           setDbSynced(false);
-          showToast("Gagal sinkronisasi. Periksa Firestore Rules & API Key.", "error");
+          showToast("Gagal sinkronisasi. Periksa Firestore Rules di Firebase Console.", "error");
         } finally {
           setIsSyncingNow(false);
         }
@@ -1767,7 +1739,7 @@
                   <span>{brandConfig.badgeText}</span>
                 </div>
 
-                <h1 className="text-[28px] sm:text-5xl lg:text-[58px] font-extrabold tracking-[-0.02em] leading-[1.22] sm:leading-[1.16] text-[#FAF5F6]">
+                <h1 className="text-[28px] sm:text-5xl lg:text-[62px] font-extrabold tracking-[-0.02em] leading-[1.22] sm:leading-[1.16] text-[#FAF5F6]">
                   <span className="block">{brandConfig.heroTitleLine1}</span>
                   <span className="block mt-1.5 sm:mt-2 bg-gradient-to-r from-[#FAF5F6] via-[#FECDD3] to-[#FB7185] bg-clip-text text-transparent">
                     {brandConfig.heroTitleLine2}
@@ -1819,21 +1791,27 @@
                   type="button"
                   onClick={() => setShowreelModalOpen(true)}
                   aria-label="Lihat Demo & Panduan Mara Pos"
-                  className="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center group cursor-pointer shrink-0"
+                  className="relative w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center group cursor-pointer shrink-0"
                 >
                   <svg
                     viewBox="0 0 120 120"
-                    className="w-full h-full animate-spin-slow text-rose-200/80"
+                    className="w-full h-full animate-spin-slow text-rose-200/85"
                   >
                     <defs>
                       <path
                         id="playWheelPath"
-                        d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+                        d="M 60, 60 m -46, 0 a 46,46 0 1,1 92,0 a 46,46 0 1,1 -92,0"
                       />
                     </defs>
-                    <text fontSize="9.8" fontWeight="700" letterSpacing="2.2" fill="currentColor">
-                      <textPath href="#playWheelPath">
-                        {brandConfig.playButtonLabel || "DEMO & PANDUAN • MARA POS • "}
+                    <text
+                      fontSize="6.7"
+                      fontWeight="700"
+                      letterSpacing="1.15"
+                      fill="currentColor"
+                    >
+                      <textPath href="#playWheelPath" textLength="282" lengthAdjust="spacing">
+                        {brandConfig.playButtonLabel ||
+                          "EKOSISTEM KASIR OFFLINE • MARA POS • MURAH AMAN • "}
                       </textPath>
                     </text>
                   </svg>
@@ -2440,7 +2418,7 @@
           </section>
 
           {/* ================================================================
-              SECTION 04: KONTAK ADMIN
+              SECTION 04: KONTAK ADMIN (RINGKAS — TANPA JAM, ALAMAT & EMAIL)
           ================================================================ */}
           <section id="kontak" className="relative z-10 py-16 sm:py-20 bg-[#0A0406]">
             <RevealBlock className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -2456,21 +2434,6 @@
                     <p className="mt-3 text-sm sm:text-base text-[#C4A8B0] max-w-xl leading-relaxed">
                       {brandConfig.sec4Desc}
                     </p>
-
-                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-rose-100/85">
-                      <div className="flex items-start gap-2.5">
-                        <Icon name="clock" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                        <span>{brandConfig.operationalHours}</span>
-                      </div>
-                      <div className="flex items-start gap-2.5">
-                        <Icon name="mail" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                        <span>{brandConfig.supportEmail}</span>
-                      </div>
-                      <div className="flex items-start gap-2.5 sm:col-span-2">
-                        <Icon name="mapPin" className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                        <span>{brandConfig.officeAddress}</span>
-                      </div>
-                    </div>
                   </div>
 
                   <div className="lg:col-span-5 flex flex-col gap-3">
@@ -3487,22 +3450,42 @@
                               </div>
                             </div>
 
-                            <div>
-                              <label className="block text-xs text-rose-200/80 mb-1">
-                                Link Video Demo (Opsional — untuk Tombol Play di Hero)
-                              </label>
-                              <input
-                                type="url"
-                                value={brandConfig.showreelVideoUrl || ""}
-                                onChange={(e) =>
-                                  setBrandConfig({
-                                    ...brandConfig,
-                                    showreelVideoUrl: e.target.value
-                                  })
-                                }
-                                placeholder="https://youtube.com/watch?v=... (kosongkan jika hanya pop-up panduan)"
-                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
-                              />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Teks Berputar di Lingkaran Play
+                                </label>
+                                <input
+                                  type="text"
+                                  value={brandConfig.playButtonLabel || ""}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      playButtonLabel: e.target.value
+                                    })
+                                  }
+                                  placeholder="EKOSISTEM KASIR OFFLINE • MARA POS • MURAH AMAN • "
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Link Video Demo (Opsional — Tombol Play)
+                                </label>
+                                <input
+                                  type="url"
+                                  value={brandConfig.showreelVideoUrl || ""}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      showreelVideoUrl: e.target.value
+                                    })
+                                  }
+                                  placeholder="https://youtube.com/watch?v=..."
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                />
+                              </div>
                             </div>
                           </div>
 
@@ -3666,7 +3649,7 @@
                             </div>
                           </div>
 
-                          {/* Blok 4: Judul Slide 2, Harga & Kontak */}
+                          {/* Blok 4: Judul Slide 2, Harga & Kontak Admin */}
                           <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-200/15 space-y-3">
                             <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
                               4. Judul Slide 2, Harga & Kontak Admin
@@ -3765,35 +3748,6 @@
                                   className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                                 />
                               </div>
-                              <div>
-                                <label className="block text-xs text-rose-200/75 mb-1">
-                                  Email Dukungan
-                                </label>
-                                <input
-                                  type="email"
-                                  value={brandConfig.supportEmail}
-                                  onChange={(e) =>
-                                    setBrandConfig({ ...brandConfig, supportEmail: e.target.value })
-                                  }
-                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-xs text-rose-200/75 mb-1">
-                                  Jam Layanan
-                                </label>
-                                <input
-                                  type="text"
-                                  value={brandConfig.operationalHours}
-                                  onChange={(e) =>
-                                    setBrandConfig({
-                                      ...brandConfig,
-                                      operationalHours: e.target.value
-                                    })
-                                  }
-                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
-                                />
-                              </div>
                             </div>
                           </div>
 
@@ -3816,9 +3770,9 @@
                               Status & Sinkronisasi Database Cloud
                             </h4>
                             <p className="text-xs sm:text-sm text-[#C4A8B0] mt-1 leading-relaxed">
-                              {IS_FIREBASE_CONFIGURED
-                                ? "Koneksi database Firebase aktif sehingga semua pengunjung otomatis melihat pembaruan terbaru."
-                                : "API Key Firebase saat ini dikosongkan. Tempelkan konfigurasi Firebase baru Anda pada bagian FIREBASE_CONFIG di dalam index.html agar data tersimpan ke cloud."}
+                              Koneksi database Firebase tertanam langsung pada website ini sehingga
+                              semua pengunjung dari perangkat mana pun otomatis melihat pembaruan
+                              terbaru secara real-time.
                             </p>
                           </div>
 
@@ -3826,18 +3780,12 @@
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Status Koneksi:</span>
                               <span className="font-bold text-rose-200">
-                                {!IS_FIREBASE_CONFIGURED
-                                  ? "Belum Diisi (Mode Pratinjau Lokal)"
-                                  : dbSynced
-                                  ? "Terhubung Aktif"
-                                  : "Menyambungkan..."}
+                                {dbSynced ? "Terhubung Aktif" : "Menyambungkan..."}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Project ID:</span>
-                              <span className="font-mono text-white">
-                                {IS_FIREBASE_CONFIGURED ? NAMESPACE_ID : "-"}
-                              </span>
+                              <span className="font-mono text-white">{NAMESPACE_ID}</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Sinkronisasi Terakhir:</span>
