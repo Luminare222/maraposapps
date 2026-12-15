@@ -211,12 +211,15 @@
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
     // ========================================================================
-    // 1. KONFIGURASI BACKEND GOOGLE APPS SCRIPT (PENYIMPANAN GOOGLE DRIVE)
+    // 1. KONFIGURASI BACKEND APPS SCRIPT (FIREBASE FIRESTORE + MEDIA DRIVE)
     // ========================================================================
-    // Tempelkan URL Web App hasil deploy Google Apps Script Anda di bawah ini.
+    // Arsitektur Aman & Gratis:
+    // - Database (Aplikasi, Harga, Teks UI, Unduhan): Firebase Firestore (API Key aman di Code.gs)
+    // - Penyimpanan Foto / GIF (Upload langsung)    : Google Drive (tanpa Firebase Storage berbayar)
+    //
+    // Tempelkan URL Web App hasil deploy Google Apps Script Anda di bawah ini:
     // Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
-    // Tanpa API Key sensitif di sisi frontend!
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxIOXFuX_JrzlHF8quKUoh3DSi5FBnoS9lkyWM7OsYzh-T364SwHNjh0M6wwjTAxRQW/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzzdDUb4kQc6aTddtgTS4ONOo386-59ayyNcoCYLwvvePcieFmxK-Hglp7mPvx-oOps/exec";
 
     const SCRIPT_URL_STORAGE_KEY = "marapos_apps_script_url_v1";
 
@@ -305,7 +308,7 @@
       telegramUsername: "marapos_official",
       adminPin: "2026",
 
-      // Animasi Intro Pembuka Web (Jeda Muat Data Google Drive)
+      // Animasi Intro Pembuka Web (Jeda Muat Data Firebase Firestore)
       introEnabled: true,
       introGifUrl: "",
       introBgMode: "dark", // 'dark' (Burgundy Gelap) | 'light' (Putih Bersih, cocok untuk GIF berlatar putih)
@@ -968,7 +971,7 @@
     function App() {
       const cachedIntro = useMemo(() => readIntroCache(), []);
 
-      // State Koneksi Backend Google Apps Script (Google Drive)
+      // State Koneksi Backend Apps Script (Firebase Firestore + Media Google Drive)
       const [scriptUrl, setScriptUrl] = useState(() => getInitialScriptUrl());
       const [scriptUrlInput, setScriptUrlInput] = useState(() => getInitialScriptUrl());
       const [dbSynced, setDbSynced] = useState(false);
@@ -979,7 +982,7 @@
       const [uploadingField, setUploadingField] = useState("");
       const [uploadProgressText, setUploadProgressText] = useState("");
 
-      // State Animasi Intro Pembuka (Menunggu Data Google Drive + Durasi Minimal)
+      // State Animasi Intro Pembuka (Menunggu Data Firebase + Durasi Minimal)
       const [introPhase, setIntroPhase] = useState(() =>
         cachedIntro && cachedIntro.introEnabled === false ? "done" : "showing"
       );
@@ -1042,9 +1045,9 @@
           return msg;
         }
         if (msg.toLowerCase().includes("failed to fetch") || msg.toLowerCase().includes("network")) {
-          return "Tidak dapat terhubung ke Web App Google Apps Script. Pastikan URL benar dan akses deployment diatur ke 'Anyone' (Siapa saja).";
+          return "Tidak dapat terhubung ke Web App Apps Script. Pastikan URL benar dan akses deployment diatur ke 'Anyone' (Siapa saja).";
         }
-        return msg || "Gagal menyinkronkan data dengan Google Drive.";
+        return msg || "Gagal menyinkronkan data dengan Firebase Firestore.";
       };
 
       // Helper Komunikasi ke Google Apps Script (Tanpa Preflight CORS)
@@ -1325,7 +1328,7 @@
         }
       }, [brandConfig.brandName, brandConfig.badgeText]);
 
-      // Helper Menerapkan Data dari Respons Google Drive (Apps Script)
+      // Helper Menerapkan Data dari Respons Firebase Firestore (via Apps Script)
       const applyRemoteDatabase = useCallback((remoteData) => {
         if (!remoteData || typeof remoteData !== "object") return;
 
@@ -1365,7 +1368,7 @@
       }, []);
 
       // ======================================================================
-      // KONTROL DURASI & TRANSISI INTRO PEMBUKA (JEDA AMBIL DATA GOOGLE DRIVE)
+      // KONTROL DURASI & TRANSISI INTRO PEMBUKA (JEDA AMBIL DATA FIREBASE)
       // ======================================================================
       useEffect(() => {
         if (introPhase !== "showing") return;
@@ -1416,7 +1419,7 @@
       };
 
       // ======================================================================
-      // AMBIL DATA AWAL DARI GOOGLE DRIVE VIA GOOGLE APPS SCRIPT
+      // AMBIL DATA AWAL DARI FIREBASE FIRESTORE VIA BACKEND APPS SCRIPT
       // ======================================================================
       useEffect(() => {
         let cancelled = false;
@@ -1431,18 +1434,17 @@
 
           try {
             const res = await callAppsScript(scriptUrl, "getAll");
-            if (cancelled) return;
-
-            if (res && res.data) {
+            if (!cancelled && res && res.data) {
               applyRemoteDatabase(res.data);
+              setDbSynced(true);
+              setSyncError("");
+              setLastSyncTime(formatNowTime());
             }
-            setDbSynced(true);
-            setSyncError("");
-            setLastSyncTime(formatNowTime());
           } catch (err) {
-            if (cancelled) return;
-            setDbSynced(false);
-            setSyncError(describeBackendError(err));
+            if (!cancelled) {
+              setDbSynced(false);
+              setSyncError(describeBackendError(err));
+            }
           } finally {
             if (!cancelled) {
               setInitialDataReady(true);
@@ -1451,18 +1453,13 @@
         };
 
         fetchInitialData();
+
         return () => {
           cancelled = true;
         };
-      }, [scriptUrl, callAppsScript, applyRemoteDatabase]);
+      }, [scriptUrl, callAppsScript, applyRemoteDatabase, formatNowTime]);
 
-      useEffect(() => {
-        if (apps.length > 0 && !apps.some((a) => a.id === selectedPhoneAppId)) {
-          setSelectedPhoneAppId(apps[0].id);
-        }
-      }, [apps, selectedPhoneAppId]);
-
-      // Tarik (Pull) Data Terbaru dari Google Drive (Apps Script)
+      // Tarik (Pull) Data Terbaru dari Firebase Firestore (via Apps Script)
       const handlePullFromServer = async (overrideUrl) => {
         const target = typeof overrideUrl === "string" ? overrideUrl.trim() : scriptUrl;
         if (!target) {
@@ -1478,7 +1475,7 @@
           setDbSynced(true);
           setSyncError("");
           setLastSyncTime(formatNowTime());
-          showToast("Data berhasil ditarik dari Google Drive!", "success");
+          showToast("Data berhasil ditarik dari Firebase Firestore!", "success");
         } catch (err) {
           setDbSynced(false);
           const msg = describeBackendError(err);
@@ -1489,7 +1486,7 @@
         }
       };
 
-      // Kirim (Push) Semua Data Saat Ini ke Google Drive (Apps Script)
+      // Kirim (Push) Semua Data Saat Ini ke Firebase Firestore (via Apps Script)
       const handlePushAllToServer = async () => {
         if (!scriptUrl) {
           showToast("URL Web App Apps Script belum terpasang.", "error");
@@ -1509,7 +1506,7 @@
           setDbSynced(true);
           setSyncError("");
           setLastSyncTime(formatNowTime());
-          showToast("Seluruh data berhasil disimpan ke Google Drive!", "success");
+          showToast("Seluruh data berhasil disimpan ke Firebase Firestore!", "success");
         } catch (err) {
           setDbSynced(false);
           const msg = describeBackendError(err);
@@ -2012,7 +2009,7 @@
           onMouseMove={handleMouseMove}
           className="min-h-screen bg-[#090305] text-[#FAF5F6] overflow-x-hidden relative"
         >
-          {/* Layar Animasi Intro Pembuka Web (Jeda Muat Data Google Drive) */}
+          {/* Layar Animasi Intro Pembuka Web (Jeda Muat Data Firebase) */}
           <IntroSplash
             phase={introPhase}
             brandName={brandConfig.brandName}
@@ -4585,18 +4582,20 @@
                       )}
 
                       {/* ====================================================
-                          TAB 4: SINKRONISASI GOOGLE DRIVE (APPS SCRIPT)
+                          TAB 4: SINKRONISASI FIREBASE & MEDIA GOOGLE DRIVE
                       ==================================================== */}
                       {adminTab === "sync" && (
                         <div className="max-w-xl space-y-4">
                           <div>
                             <h4 className="text-sm font-bold text-white">
-                              Status & Sinkronisasi Google Drive (Apps Script)
+                              Sinkronisasi Firebase Firestore & Media Google Drive
                             </h4>
                             <p className="text-xs sm:text-sm text-[#C4A8B0] mt-1 leading-relaxed">
-                              Seluruh data katalog aplikasi, harga, dan pengaturan tampilan disimpan
-                              sebagai file database JSON di Google Drive Anda melalui backend Google
-                              Apps Script — tanpa menaruh API Key rahasia di kode website.
+                              Database aplikasi, daftar harga, teks UI, dan penghitung unduhan tetap
+                              disimpan di <strong className="text-rose-200">Firebase Firestore</strong>{" "}
+                              (dengan API Key aman di server Apps Script). Sementara itu,{" "}
+                              <strong className="text-rose-200">Google Drive</strong> hanya digunakan
+                              untuk menyimpan file foto & GIF yang Anda unggah agar 100% gratis.
                             </p>
                           </div>
 
@@ -4605,7 +4604,7 @@
                             className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/25 space-y-3"
                           >
                             <label className="block text-xs font-bold text-rose-200">
-                              URL Web App Google Apps Script
+                              URL Web App Backend Apps Script
                             </label>
                             <input
                               type="url"
@@ -4634,15 +4633,23 @@
                               <span className="text-rose-200/75">Status Koneksi:</span>
                               <span className="font-bold text-rose-200">
                                 {dbSynced
-                                  ? "Terhubung ke Google Drive"
+                                  ? "Terhubung (Firebase + Drive)"
                                   : scriptUrl
                                   ? "Belum Tersinkron"
                                   : "URL Apps Script Belum Diisi"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-rose-200/75">Penyimpanan:</span>
-                              <span className="font-mono text-white">Google Drive (Apps Script)</span>
+                              <span className="text-rose-200/75">Database Utama:</span>
+                              <span className="font-mono text-white">Firebase Firestore</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-rose-200/75">Penyimpanan Foto / GIF:</span>
+                              <span className="font-mono text-white">Google Drive (Gratis)</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-rose-200/75">Keamanan API Key:</span>
+                              <span className="text-rose-200">Tersembunyi di Backend</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Sinkronisasi Terakhir:</span>
@@ -4668,7 +4675,7 @@
                                 name="refresh"
                                 className={`w-4 h-4 ${isSyncingNow ? "animate-spin" : ""}`}
                               />
-                              <span>Tarik Data dari Drive (Pull)</span>
+                              <span>Tarik Data dari Firebase (Pull)</span>
                             </button>
 
                             <button
@@ -4678,7 +4685,7 @@
                               className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] hover:from-rose-500 hover:to-[#BE123C] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <Icon name="upload" className="w-4 h-4" />
-                              <span>Kirim Data ke Drive (Push)</span>
+                              <span>Kirim Data ke Firebase (Push)</span>
                             </button>
                           </div>
                         </div>
