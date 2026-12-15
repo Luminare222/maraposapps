@@ -125,6 +125,86 @@
       text-shadow: 0 12px 32px rgba(9, 3, 5, 0.92), 0 2px 10px rgba(9, 3, 5, 0.75);
     }
 
+    /* Animasi Intro Pembuka Web (Splash Screen) */
+    @keyframes introDrawRibbon {
+      0% {
+        stroke-dashoffset: 1600;
+        opacity: 0.15;
+      }
+      18% {
+        opacity: 1;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+
+    @keyframes introWordReveal {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+        letter-spacing: 0.42em;
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+        letter-spacing: 0.28em;
+      }
+    }
+
+    @keyframes introProgressGrow {
+      0% {
+        transform: scaleX(0);
+      }
+      100% {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes introHaloPulse {
+      0%, 100% {
+        transform: scale(0.96);
+        opacity: 0.55;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 0.85;
+      }
+    }
+
+    .intro-draw-depth {
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+      animation: introDrawRibbon 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .intro-draw-face {
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+      animation: introDrawRibbon 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+    }
+
+    .intro-draw-ridge {
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+      animation: introDrawRibbon 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+    }
+
+    .intro-word-reveal {
+      opacity: 0;
+      animation: introWordReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+    }
+
+    .intro-progress-bar {
+      transform-origin: left center;
+      animation: introProgressGrow var(--intro-duration, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .intro-halo {
+      animation: introHaloPulse 2.8s ease-in-out infinite;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -233,8 +313,41 @@
       // Kontak & Keamanan
       whatsappNumber: "6281234567890",
       telegramUsername: "marapos_official",
-      adminPin: "2026"
+      adminPin: "2026",
+
+      // Animasi Intro Pembuka Web (Jeda Muat Data Firebase)
+      introEnabled: true,
+      introGifUrl: "",
+      introBgMode: "dark", // 'dark' (Burgundy Gelap) | 'light' (Putih Bersih, cocok untuk GIF berlatar putih)
+      introMinDuration: 2200
     };
+
+    const INTRO_CACHE_KEY = "marapos_intro_cache_v1";
+
+    function readIntroCache() {
+      try {
+        const raw = localStorage.getItem(INTRO_CACHE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveIntroCache(cfg) {
+      try {
+        localStorage.setItem(
+          INTRO_CACHE_KEY,
+          JSON.stringify({
+            brandName: cfg.brandName || "Mara Pos",
+            introEnabled: cfg.introEnabled !== false,
+            introGifUrl: cfg.introGifUrl || "",
+            introBgMode: cfg.introBgMode || "dark",
+            introMinDuration: Number(cfg.introMinDuration) || 2200
+          })
+        );
+      } catch (e) {}
+    }
 
     const INITIAL_APPS = [
       {
@@ -699,51 +812,213 @@
     }
 
     // ========================================================================
+    // 5B. LAYAR INTRO PEMBUKA WEB (ANIMASI HURUF M MARA / LINK GIF KUSTOM)
+    // ========================================================================
+    function IntroSplash({ phase, brandName, gifUrl, bgMode, minDuration }) {
+      const [gifError, setGifError] = useState(false);
+
+      useEffect(() => {
+        setGifError(false);
+      }, [gifUrl]);
+
+      if (phase === "done") return null;
+
+      const isLight = bgMode === "light";
+      const showGif = Boolean(gifUrl && gifUrl.trim() && !gifError);
+      const displayWord = (brandName || "MARA").replace(/\s*pos\s*$/i, "").trim() || "MARA";
+
+      return (
+        <div
+          aria-hidden={phase === "fading"}
+          className={`fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 transition-all duration-500 ease-out ${
+            isLight ? "bg-white text-[#2B0813]" : "bg-[#090305] text-[#FAF5F6]"
+          } ${
+            phase === "fading"
+              ? "opacity-0 scale-[1.03] pointer-events-none"
+              : "opacity-100 scale-100"
+          }`}
+        >
+          {!isLight && (
+            <div className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-[#590D22]/60 to-[#E11D48]/25 blur-3xl intro-halo" />
+          )}
+
+          <div className="relative z-10 flex flex-col items-center justify-center max-w-md w-full">
+            {showGif ? (
+              <div className="w-full flex items-center justify-center">
+                <img
+                  src={gifUrl}
+                  alt={brandName || "Mara Pos"}
+                  onError={() => setGifError(true)}
+                  className="max-w-[260px] sm:max-w-[380px] max-h-[52vh] w-auto h-auto object-contain select-none"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center">
+                {/* Animasi Pita 3D Huruf M Menggambar Halus */}
+                <svg
+                  viewBox="0 0 840 620"
+                  fill="none"
+                  className="w-52 sm:w-72 h-auto drop-shadow-[0_18px_38px_rgba(190,18,60,0.35)]"
+                >
+                  <defs>
+                    <linearGradient id="introDepthGrad" x1="110" y1="500" x2="740" y2="100" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#3B0615" />
+                      <stop offset="40%" stopColor="#700B26" />
+                      <stop offset="75%" stopColor="#4C0519" />
+                      <stop offset="100%" stopColor="#26040E" />
+                    </linearGradient>
+                    <linearGradient id="introMidGrad" x1="100" y1="470" x2="730" y2="110" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#881337" />
+                      <stop offset="30%" stopColor="#C81040" />
+                      <stop offset="58%" stopColor="#9F1239" />
+                      <stop offset="85%" stopColor="#E11D48" />
+                      <stop offset="100%" stopColor="#7F1030" />
+                    </linearGradient>
+                    <linearGradient id="introRidgeGrad" x1="140" y1="440" x2="710" y2="100" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.65" />
+                      <stop offset="35%" stopColor="#FFE4E6" stopOpacity="0.95" />
+                      <stop offset="68%" stopColor="#FB7185" stopOpacity="0.88" />
+                      <stop offset="100%" stopColor="#FECDD3" stopOpacity="0.85" />
+                    </linearGradient>
+                  </defs>
+
+                  <path
+                    d="M172 326 C86 422, 98 544, 202 504 C290 468, 330 220, 396 196 C452 176, 374 418, 420 464 C470 514, 558 148, 640 116 C706 90, 540 456, 598 520 C640 566, 714 520, 764 450"
+                    stroke="url(#introDepthGrad)"
+                    strokeWidth="86"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="intro-draw-depth"
+                  />
+                  <path
+                    d="M166 316 C82 410, 98 530, 198 490 C286 454, 326 208, 392 184 C448 164, 370 406, 416 452 C466 502, 554 136, 636 104 C702 78, 536 444, 594 508 C636 554, 708 510, 758 442"
+                    stroke="url(#introMidGrad)"
+                    strokeWidth="58"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="intro-draw-face"
+                  />
+                  <path
+                    d="M158 326 C90 410, 110 508, 204 468 C286 434, 326 196, 389 175 C440 158, 374 392, 420 436 C468 482, 554 124, 632 96 C688 75, 536 430, 592 492 C630 534, 696 496, 744 438"
+                    stroke="url(#introRidgeGrad)"
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="intro-draw-ridge"
+                  />
+                </svg>
+
+                {/* Teks MARA Muncul Halus di Bawah Huruf M */}
+                <div
+                  className={`mt-2 font-display font-extrabold text-xl sm:text-2xl uppercase intro-word-reveal ${
+                    isLight ? "text-[#590D22]" : "text-[#FAF5F6]"
+                  }`}
+                >
+                  {displayWord}
+                </div>
+              </div>
+            )}
+
+            {/* Garis Progres Halus Penanda Muat Data */}
+            <div
+              className={`mt-8 w-36 sm:w-44 h-[2px] overflow-hidden ${
+                isLight ? "bg-rose-950/15" : "bg-rose-200/15"
+              }`}
+            >
+              <div
+                style={{ "--intro-duration": `${Math.max(1200, Number(minDuration) || 2200)}ms` }}
+                className="w-full h-full bg-gradient-to-r from-[#881337] via-[#E11D48] to-[#FB7185] intro-progress-bar"
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================================================
     // 6. APLIKASI UTAMA MARA POS
     // ========================================================================
     function App() {
+      const cachedIntro = useMemo(() => readIntroCache(), []);
+
       const [fbContext, setFbContext] = useState(null);
       const [dbSynced, setDbSynced] = useState(false);
       const [syncError, setSyncError] = useState("");
       const [lastSyncTime, setLastSyncTime] = useState("");
       const [isSyncingNow, setIsSyncingNow] = useState(false);
 
+      // State Animasi Intro Pembuka (Menunggu Data Firebase + Durasi Minimal)
+      const [introPhase, setIntroPhase] = useState(() =>
+        cachedIntro && cachedIntro.introEnabled === false ? "done" : "showing"
+      );
+      const [introMinDone, setIntroMinDone] = useState(false);
+      const [initialFirebaseReady, setInitialFirebaseReady] = useState(false);
+
       const [apps, setApps] = useState(INITIAL_APPS);
       const [pricingPlans, setPricingPlans] = useState(INITIAL_PRICING);
-      const [brandConfig, setBrandConfig] = useState(DEFAULT_BRAND_CONFIG);
+      const [brandConfig, setBrandConfig] = useState(() => ({
+        ...DEFAULT_BRAND_CONFIG,
+        ...(cachedIntro || {})
+      }));
 
-      // Interactive UI State
+      // State Interaktif & UI
       const [searchQuery, setSearchQuery] = useState("");
+      const [selectedPhoneAppId, setSelectedPhoneAppId] = useState(INITIAL_APPS[0].id);
       const [activePillarIndex, setActivePillarIndex] = useState(1);
-      const [selectedPhoneAppId, setSelectedPhoneAppId] = useState("marapos-toko-warung");
+      const [mousePos, setMousePos] = useState({ x: 50, y: 25 });
       const [phoneTilt, setPhoneTilt] = useState({ rx: 0, ry: 0 });
-      const [mousePos, setMousePos] = useState({ x: 50, y: 20 });
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-      const [showreelModalOpen, setShowreelModalOpen] = useState(false);
-
-      // Detail Modal & Multi-Photo Gallery
-      const [detailModalApp, setDetailModalApp] = useState(null);
-      const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
       const [cardPhotoIndexes, setCardPhotoIndexes] = useState({});
 
-      // Admin Panel State (Ctrl+Shift+A atau ketuk logo 5x)
+      // State Modal & Panel Admin Rahasia
       const [adminOpen, setAdminOpen] = useState(false);
       const [adminUnlocked, setAdminUnlocked] = useState(false);
       const [pinInput, setPinInput] = useState("");
-      const [adminTab, setAdminTab] = useState("apps"); // 'apps' | 'pricing' | 'ui_text' | 'sync'
+      const [adminTab, setAdminTab] = useState("apps");
+      const [editingApp, setEditingApp] = useState(null);
+      const [editingPlan, setEditingPlan] = useState(null);
+      const [detailModalApp, setDetailModalApp] = useState(null);
+      const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
+      const [showreelModalOpen, setShowreelModalOpen] = useState(false);
       const [confirmDelete, setConfirmDelete] = useState(null);
 
-      const secretTapRef = useRef({ count: 0, lastTap: 0 });
+      // Notifikasi Toast
       const [toast, setToast] = useState(null);
       const toastTimerRef = useRef(null);
 
       const showToast = useCallback((message, type = "success") => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
         setToast({ message, type });
-        toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+        toastTimerRef.current = setTimeout(() => {
+          setToast(null);
+        }, 3600);
       }, []);
 
-      // Form State: Aplikasi
+      const formatNowTime = () => {
+        try {
+          return new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          });
+        } catch (e) {
+          return "Baru saja";
+        }
+      };
+
+      const describeFirebaseError = (err) => {
+        const code = err?.code || "";
+        const msg = err?.message || "";
+        if (code.includes("permission-denied") || msg.toLowerCase().includes("permission")) {
+          return "Akses Firestore ditolak (permission-denied). Pastikan firestore.rules sudah di-Publish di Firebase Console.";
+        }
+        if (code.includes("unavailable") || msg.toLowerCase().includes("offline")) {
+          return "Tidak dapat menjangkau server Firebase. Periksa koneksi internet Anda.";
+        }
+        return msg || "Gagal menyinkronkan data ke Firebase.";
+      };
+
+      // Form State Aplikasi & Price List
       const emptyAppForm = {
         name: "",
         tagline: "",
@@ -756,10 +1031,8 @@
         downloadUrl: "",
         changelog: ""
       };
-      const [editingApp, setEditingApp] = useState(null);
       const [appForm, setAppForm] = useState(emptyAppForm);
 
-      // Form State: Price List
       const emptyPlanForm = {
         name: "",
         subtitle: "",
@@ -773,13 +1046,28 @@
         ctaText: "Pesan Paket Ini",
         orderOrder: 1
       };
-      const [editingPlan, setEditingPlan] = useState(null);
       const [planForm, setPlanForm] = useState(emptyPlanForm);
 
-      // Shortcut Ctrl + Shift + A
+      // Akses Admin Rahasia: Ketuk Logo 5x
+      const secretTapRef = useRef({ count: 0, lastTap: 0 });
+      const handleSecretTap = () => {
+        const now = Date.now();
+        if (now - secretTapRef.current.lastTap > 2200) {
+          secretTapRef.current.count = 1;
+        } else {
+          secretTapRef.current.count += 1;
+        }
+        secretTapRef.current.lastTap = now;
+        if (secretTapRef.current.count >= 5) {
+          secretTapRef.current.count = 0;
+          setAdminOpen(true);
+        }
+      };
+
+      // Akses Admin Rahasia: Shortcut Keyboard Ctrl + Shift + A
       useEffect(() => {
         const handleKeyDown = (e) => {
-          if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) {
+          if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "a") {
             e.preventDefault();
             setAdminOpen((prev) => !prev);
           }
@@ -788,61 +1076,27 @@
         return () => window.removeEventListener("keydown", handleKeyDown);
       }, []);
 
-      const handleSecretTap = (e) => {
-        if (e) e.preventDefault();
-        const now = Date.now();
-        if (now - secretTapRef.current.lastTap > 2500) {
-          secretTapRef.current.count = 1;
-        } else {
-          secretTapRef.current.count += 1;
+      // Sinkronkan judul tab browser dengan nama brand
+      useEffect(() => {
+        if (brandConfig.brandName) {
+          document.title = `${brandConfig.brandName} — ${brandConfig.badgeText || "Aplikasi Kasir Offline"}`;
         }
-        secretTapRef.current.lastTap = now;
+      }, [brandConfig.brandName, brandConfig.badgeText]);
 
-        if (secretTapRef.current.count >= 5) {
-          secretTapRef.current.count = 0;
-          setAdminOpen(true);
-        }
-      };
-
-      const formatNowTime = () => {
-        return new Date().toLocaleTimeString("id-ID", {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        });
-      };
-
-      const describeFirebaseError = (err) => {
-        const code = err?.code || "";
-        const msg = err?.message || "";
-        if (code === "permission-denied" || msg.includes("permission")) {
-          return "Akses ditolak (permission-denied). Pastikan kode firestore.rules sudah dipublish di Firebase Console.";
-        }
-        if (code === "unavailable" || msg.includes("offline")) {
-          return "Tidak dapat menjangkau server Firebase. Periksa koneksi internet Anda.";
-        }
-        if (code === "not-found") {
-          return "Database Firestore belum dibuat di Firebase Console project maraposapps.";
-        }
-        return msg || "Gagal menyambungkan ke Firebase Firestore.";
-      };
-
-      // ======================================================================
-      // INISIALISASI FIREBASE (DENGAN AUTO-DETECT LONG POLLING AGAR STABIL)
-      // ======================================================================
+      // Inisialisasi Firebase SDK v10
       useEffect(() => {
         const bootFirebase = () => {
           const sdk = window.__FIREBASE_SDK__;
-          if (!sdk) return;
+          if (!sdk || !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) return;
+
           try {
-            const existingApps = sdk.getApps ? sdk.getApps() : [];
+            const existingApps = sdk.getApps();
             const app = existingApps.length > 0 ? existingApps[0] : sdk.initializeApp(FIREBASE_CONFIG);
 
             let db;
             try {
               db = sdk.initializeFirestore(app, {
-                experimentalAutoDetectLongPolling: true,
-                useFetchStreams: false
+                experimentalAutoDetectLongPolling: true
               });
             } catch (e) {
               db = sdk.getFirestore(app);
@@ -868,11 +1122,70 @@
       }, []);
 
       // ======================================================================
+      // KONTROL DURASI & TRANSISI INTRO PEMBUKA (JEDA AMBIL DATA FIREBASE)
+      // ======================================================================
+      useEffect(() => {
+        if (introPhase !== "showing") return;
+
+        const minMs = Math.max(1200, Number(brandConfig.introMinDuration) || 2200);
+        const minTimer = setTimeout(() => {
+          setIntroMinDone(true);
+        }, minMs);
+
+        // Pengaman maksimal 4.2 detik agar pengunjung tidak tertahan saat jaringan lambat
+        const safetyTimer = setTimeout(() => {
+          setIntroMinDone(true);
+          setInitialFirebaseReady(true);
+        }, Math.max(minMs + 1800, 4200));
+
+        return () => {
+          clearTimeout(minTimer);
+          clearTimeout(safetyTimer);
+        };
+      }, [introPhase]);
+
+      useEffect(() => {
+        if (introPhase === "showing" && introMinDone && initialFirebaseReady) {
+          setIntroPhase("fading");
+          const fadeTimer = setTimeout(() => {
+            setIntroPhase("done");
+          }, 520);
+          return () => clearTimeout(fadeTimer);
+        }
+      }, [introPhase, introMinDone, initialFirebaseReady]);
+
+      useEffect(() => {
+        if (introPhase !== "done") {
+          document.body.style.overflow = "hidden";
+        } else {
+          document.body.style.overflow = "";
+        }
+        return () => {
+          document.body.style.overflow = "";
+        };
+      }, [introPhase]);
+
+      const replayIntroPreview = () => {
+        setAdminOpen(false);
+        setIntroMinDone(false);
+        setInitialFirebaseReady(true);
+        setIntroPhase("showing");
+      };
+
+      // ======================================================================
       // LISTENER REAL-TIME FIRESTORE (AUTO-SYNC SEMUA PERANGKAT)
       // ======================================================================
       useEffect(() => {
         if (!fbContext) return;
         const { sdk, db } = fbContext;
+        let appsReady = false;
+        let pricingReady = false;
+        let brandReady = false;
+        const markInitialLoaded = () => {
+          if (appsReady && pricingReady && brandReady) {
+            setInitialFirebaseReady(true);
+          }
+        };
 
         const appsCol = sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps");
         const unsubApps = sdk.onSnapshot(
@@ -881,7 +1194,6 @@
             setDbSynced(true);
             setSyncError("");
             setLastSyncTime(formatNowTime());
-
             if (snapshot.empty) {
               INITIAL_APPS.forEach((item) => {
                 const { id, ...data } = item;
@@ -891,7 +1203,7 @@
                     data,
                     { merge: true }
                   )
-                  .catch((err) => setSyncError(describeFirebaseError(err)));
+                  .catch(() => {});
               });
             } else {
               const list = snapshot.docs.map((d) => {
@@ -907,21 +1219,18 @@
               list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
               setApps(list);
             }
+            appsReady = true;
+            markInitialLoaded();
           },
           (err) => {
             setDbSynced(false);
             setSyncError(describeFirebaseError(err));
+            appsReady = true;
+            markInitialLoaded();
           }
         );
 
-        const pricingCol = sdk.collection(
-          db,
-          "artifacts",
-          NAMESPACE_ID,
-          "public",
-          "data",
-          "pricing"
-        );
+        const pricingCol = sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing");
         const unsubPricing = sdk.onSnapshot(
           pricingCol,
           (snapshot) => {
@@ -938,13 +1247,17 @@
                   .catch(() => {});
               });
             } else {
-              const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-              list.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
-              setPricingPlans(list);
+              const pList = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+              pList.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
+              setPricingPlans(pList);
             }
+            pricingReady = true;
+            markInitialLoaded();
           },
           (err) => {
             setSyncError(describeFirebaseError(err));
+            pricingReady = true;
+            markInitialLoaded();
           }
         );
 
@@ -986,12 +1299,18 @@
               }
 
               setBrandConfig(merged);
+              saveIntroCache(merged);
             } else {
               sdk.setDoc(brandDoc, DEFAULT_BRAND_CONFIG, { merge: true }).catch(() => {});
+              saveIntroCache(DEFAULT_BRAND_CONFIG);
             }
+            brandReady = true;
+            markInitialLoaded();
           },
           (err) => {
             setSyncError(describeFirebaseError(err));
+            brandReady = true;
+            markInitialLoaded();
           }
         );
 
@@ -1492,6 +1811,7 @@
       const handleSaveBrandAndUiText = async (e) => {
         e.preventDefault();
         try {
+          saveIntroCache(brandConfig);
           if (fbContext) {
             const { sdk, db } = fbContext;
             await sdk.setDoc(
@@ -1503,7 +1823,7 @@
             setSyncError("");
             setLastSyncTime(formatNowTime());
           }
-          showToast("Pengaturan layar HP, foto, teks & kontak berhasil disimpan.", "success");
+          showToast("Pengaturan intro, layar HP, foto, teks & kontak berhasil disimpan.", "success");
         } catch (err) {
           const msg = describeFirebaseError(err);
           setSyncError(msg);
@@ -1538,6 +1858,15 @@
           onMouseMove={handleMouseMove}
           className="min-h-screen bg-[#090305] text-[#FAF5F6] overflow-x-hidden relative"
         >
+          {/* Layar Animasi Intro Pembuka Web (Jeda Muat Data Firebase) */}
+          <IntroSplash
+            phase={introPhase}
+            brandName={brandConfig.brandName}
+            gifUrl={brandConfig.introGifUrl}
+            bgMode={brandConfig.introBgMode}
+            minDuration={brandConfig.introMinDuration}
+          />
+
           {/* Ambient Burgundy Cursor Glow */}
           <div
             className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-500"
@@ -3356,21 +3685,26 @@
                               />
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <label className="inline-flex items-center gap-2 text-xs text-rose-200 cursor-pointer">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Teks Tombol Pesan
+                                </label>
                                 <input
-                                  type="checkbox"
-                                  checked={planForm.highlighted}
+                                  type="text"
+                                  value={planForm.ctaText}
                                   onChange={(e) =>
-                                    setPlanForm({ ...planForm, highlighted: e.target.checked })
+                                    setPlanForm({ ...planForm, ctaText: e.target.value })
                                   }
-                                  className="rounded accent-rose-600"
+                                  placeholder="Pesan Paket Ini"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
                                 />
-                                <span>Tandai Paket Unggulan</span>
-                              </label>
+                              </div>
 
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-rose-200/70">Urutan:</span>
+                              <div>
+                                <label className="block text-xs text-rose-200/80 mb-1">
+                                  Urutan Tampil
+                                </label>
                                 <input
                                   type="number"
                                   min="1"
@@ -3378,10 +3712,22 @@
                                   onChange={(e) =>
                                     setPlanForm({ ...planForm, orderOrder: e.target.value })
                                   }
-                                  className="w-14 px-2 py-1 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white text-center"
+                                  className="w-full px-3 py-2 rounded-xl bg-[#0B0306] border border-rose-200/15 text-xs sm:text-sm text-white"
                                 />
                               </div>
                             </div>
+
+                            <label className="flex items-center gap-2.5 text-xs text-rose-100 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(planForm.highlighted)}
+                                onChange={(e) =>
+                                  setPlanForm({ ...planForm, highlighted: e.target.checked })
+                                }
+                                className="rounded accent-rose-600"
+                              />
+                              <span>Sorot sebagai paket unggulan (Bingkai Burgundy Terang)</span>
+                            </label>
 
                             <button
                               type="submit"
@@ -3392,27 +3738,28 @@
                           </form>
 
                           <div className="lg:col-span-5 space-y-2.5">
-                            <h4 className="text-sm font-bold text-white">Daftar Paket Harga</h4>
-                            <div className="space-y-2">
+                            <h4 className="text-sm font-bold text-white">Daftar Paket Aktif</h4>
+                            <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
                               {pricingPlans.map((plan) => (
                                 <div
                                   key={plan.id}
-                                  className="p-3 rounded-xl bg-[#1B080F] border border-rose-200/10 flex items-center justify-between gap-2"
+                                  className="p-3 rounded-xl bg-[#1B080F] border border-rose-200/10 flex items-center justify-between gap-2.5"
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs sm:text-sm font-bold text-white truncate">
                                       {plan.name}
                                     </div>
-                                    <div className="text-xs text-rose-300 mt-0.5">
-                                      {plan.price || plan.monthlyPrice}{" "}
-                                      {plan.period || plan.monthlyPeriod}
+                                    <div className="text-[11px] text-rose-200/70">
+                                      {plan.price || plan.monthlyPrice} {plan.period || ""}
                                     </div>
                                   </div>
+
                                   <div className="flex items-center gap-1 shrink-0">
                                     <button
                                       type="button"
                                       onClick={() => startEditPlan(plan)}
                                       className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/30 text-rose-200 cursor-pointer"
+                                      title="Edit"
                                     >
                                       <Icon name="edit" className="w-3.5 h-3.5" />
                                     </button>
@@ -3420,6 +3767,7 @@
                                       type="button"
                                       onClick={() => setConfirmDelete({ type: "plan", id: plan.id })}
                                       className="p-2 rounded-lg bg-white/5 hover:bg-rose-600/40 text-rose-300 cursor-pointer"
+                                      title="Hapus"
                                     >
                                       <Icon name="trash" className="w-3.5 h-3.5" />
                                     </button>
@@ -3432,20 +3780,103 @@
                       )}
 
                       {/* ====================================================
-                          TAB 3: LAYAR HP SLIDE 2, LOGO BRAND, TEKS UI & KONTAK
+                          TAB 3: INTRO, LAYAR HP, FOTO, TEKS UI & KONTAK
                       ==================================================== */}
                       {adminTab === "ui_text" && (
-                        <form onSubmit={handleSaveBrandAndUiText} className="max-w-4xl space-y-5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="text-sm font-bold text-white">
-                              Pengaturan Layar HP (Slide 2), Logo Brand, Teks UI & Kontak
-                            </h4>
-                            <button
-                              type="submit"
-                              className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] text-white font-bold text-xs cursor-pointer shrink-0"
-                            >
-                              Simpan Semua
-                            </button>
+                        <form onSubmit={handleSaveBrandAndUiText} className="space-y-5">
+                          {/* Blok 0: Animasi Intro Pembuka Web (Splash Screen) */}
+                          <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/30 space-y-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">
+                                0. Animasi Intro Pembuka Web (Jeda Muat Data)
+                              </div>
+                              <button
+                                type="button"
+                                onClick={replayIntroPreview}
+                                className="px-3 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600 border border-rose-400/35 text-rose-100 hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              >
+                                <Icon name="play" className="w-3 h-3" />
+                                <span>Putar Pratinjau Intro</span>
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <label className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={brandConfig.introEnabled !== false}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      introEnabled: e.target.checked
+                                    })
+                                  }
+                                  className="rounded accent-rose-600"
+                                />
+                                <span>Aktifkan Intro Pembuka</span>
+                              </label>
+
+                              <div>
+                                <label className="block text-[11px] text-rose-200/75 mb-1">
+                                  Latar Belakang Intro
+                                </label>
+                                <select
+                                  value={brandConfig.introBgMode || "dark"}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      introBgMode: e.target.value
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                >
+                                  <option value="dark">Burgundy Gelap (#090305)</option>
+                                  <option value="light">Putih Bersih (Cocok untuk GIF Latar Putih)</option>
+                                </select>
+                              </div>
+
+                              <div>
+                                <label className="block text-[11px] text-rose-200/75 mb-1">
+                                  Durasi Jeda Minimal
+                                </label>
+                                <select
+                                  value={Number(brandConfig.introMinDuration) || 2200}
+                                  onChange={(e) =>
+                                    setBrandConfig({
+                                      ...brandConfig,
+                                      introMinDuration: Number(e.target.value)
+                                    })
+                                  }
+                                  className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                                >
+                                  <option value={1500}>1,5 detik (Cepat)</option>
+                                  <option value={2200}>2,2 detik (Standar)</option>
+                                  <option value={3000}>3,0 detik (Santai)</option>
+                                  <option value={3800}>3,8 detik (Penuh)</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs text-rose-200/80 mb-1">
+                                Link Animasi GIF Intro (Opsional — Kosongkan untuk pakai Animasi Pita M Bawaan)
+                              </label>
+                              <input
+                                type="url"
+                                value={brandConfig.introGifUrl || ""}
+                                onChange={(e) =>
+                                  setBrandConfig({
+                                    ...brandConfig,
+                                    introGifUrl: e.target.value
+                                  })
+                                }
+                                placeholder="https://raw.githubusercontent.com/.../intro-mara.gif"
+                                className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
+                              />
+                              <p className="mt-1 text-[11px] text-rose-200/60">
+                                Jika Anda memakai file GIF berlatar putih, pilih opsi Latar Belakang Intro: Putih Bersih agar menyatu penuh satu layar.
+                              </p>
+                            </div>
                           </div>
 
                           {/* Blok 1: Layar HP Slide 2 & Logo Brand */}
