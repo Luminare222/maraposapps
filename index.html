@@ -21,49 +21,6 @@
   <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
 
-  <!-- Firebase Modular SDK v10 -->
-  <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getAuth,
-      signInAnonymously
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
-      initializeFirestore,
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      getDocs,
-      getDoc,
-      onSnapshot,
-      increment
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    window.__FIREBASE_SDK__ = {
-      initializeApp,
-      getApps,
-      getAuth,
-      signInAnonymously,
-      initializeFirestore,
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      getDocs,
-      getDoc,
-      onSnapshot,
-      increment
-    };
-    window.dispatchEvent(new Event("firebase-sdk-ready"));
-  </script>
-
   <style>
     html {
       scroll-behavior: smooth;
@@ -128,15 +85,29 @@
     /* Animasi Intro Pembuka Web (Splash Screen) */
     @keyframes introDrawRibbon {
       0% {
-        stroke-dashoffset: 1600;
-        opacity: 0.15;
+        stroke-dashoffset: 1010;
+        opacity: 0;
       }
-      18% {
+      10% {
         opacity: 1;
       }
       100% {
         stroke-dashoffset: 0;
         opacity: 1;
+      }
+    }
+
+    @keyframes introOrbitDraw {
+      0% {
+        stroke-dashoffset: 1010;
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.55;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 0.55;
       }
     }
 
@@ -173,32 +144,44 @@
       }
     }
 
+    .intro-draw-orbit {
+      stroke-dasharray: 1010;
+      stroke-dashoffset: 1010;
+      animation: introOrbitDraw 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
     .intro-draw-depth {
-      stroke-dasharray: 1600;
-      stroke-dashoffset: 1600;
-      animation: introDrawRibbon 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      stroke-dasharray: 1010;
+      stroke-dashoffset: 1010;
+      animation: introDrawRibbon 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .intro-draw-face {
-      stroke-dasharray: 1600;
-      stroke-dashoffset: 1600;
-      animation: introDrawRibbon 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+      stroke-dasharray: 1010;
+      stroke-dashoffset: 1010;
+      animation: introDrawRibbon 1.28s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    .intro-draw-core {
+      stroke-dasharray: 1010;
+      stroke-dashoffset: 1010;
+      animation: introDrawRibbon 1.32s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
     }
 
     .intro-draw-ridge {
-      stroke-dasharray: 1600;
-      stroke-dashoffset: 1600;
-      animation: introDrawRibbon 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+      stroke-dasharray: 1010;
+      stroke-dashoffset: 1010;
+      animation: introDrawRibbon 1.38s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
     }
 
     .intro-word-reveal {
       opacity: 0;
-      animation: introWordReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+      animation: introWordReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
     }
 
     .intro-progress-bar {
       transform-origin: left center;
-      animation: introProgressGrow var(--intro-duration, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: introProgressGrow var(--intro-duration, 2.4s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .intro-halo {
@@ -228,18 +211,25 @@
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
     // ========================================================================
-    // 1. KONFIGURASI FIREBASE MARA POS (TERTANAM LANGSUNG)
+    // 1. KONFIGURASI BACKEND GOOGLE APPS SCRIPT (PENYIMPANAN GOOGLE DRIVE)
     // ========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyC5hYV0lIb0B7_5nbd1Ujq5vUguttD-bwA",
-      authDomain: "maraposapps.firebaseapp.com",
-      projectId: "maraposapps",
-      storageBucket: "maraposapps.firebasestorage.app",
-      messagingSenderId: "408433246733",
-      appId: "1:408433246733:web:f95baff12683c87b664b44"
-    };
+    // Tempelkan URL Web App hasil deploy Google Apps Script Anda di bawah ini.
+    // Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
+    // Tanpa API Key sensitif di sisi frontend!
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxIOXFuX_JrzlHF8quKUoh3DSi5FBnoS9lkyWM7OsYzh-T364SwHNjh0M6wwjTAxRQW/exec";
 
-    const NAMESPACE_ID = FIREBASE_CONFIG.projectId || "maraposapps";
+    const SCRIPT_URL_STORAGE_KEY = "marapos_apps_script_url_v1";
+
+    function getInitialScriptUrl() {
+      if (APPS_SCRIPT_URL && APPS_SCRIPT_URL.trim()) {
+        return APPS_SCRIPT_URL.trim();
+      }
+      try {
+        return (localStorage.getItem(SCRIPT_URL_STORAGE_KEY) || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
 
     // ========================================================================
     // 2. DATA PROFIL BRAND "MARA POS" & PENGATURAN UI BAWAAN
@@ -315,11 +305,11 @@
       telegramUsername: "marapos_official",
       adminPin: "2026",
 
-      // Animasi Intro Pembuka Web (Jeda Muat Data Firebase)
+      // Animasi Intro Pembuka Web (Jeda Muat Data Google Drive)
       introEnabled: true,
       introGifUrl: "",
       introBgMode: "dark", // 'dark' (Burgundy Gelap) | 'light' (Putih Bersih, cocok untuk GIF berlatar putih)
-      introMinDuration: 2200
+      introMinDuration: 2400
     };
 
     const INTRO_CACHE_KEY = "marapos_intro_cache_v1";
@@ -343,7 +333,7 @@
             introEnabled: cfg.introEnabled !== false,
             introGifUrl: cfg.introGifUrl || "",
             introBgMode: cfg.introBgMode || "dark",
-            introMinDuration: Number(cfg.introMinDuration) || 2200
+            introMinDuration: Number(cfg.introMinDuration) || 2400
           })
         );
       } catch (e) {}
@@ -807,6 +797,7 @@
           onError={() => setHasError(true)}
           className={className}
           loading="lazy"
+          referrerPolicy="no-referrer"
         />
       );
     }
@@ -849,59 +840,95 @@
                   src={gifUrl}
                   alt={brandName || "Mara Pos"}
                   onError={() => setGifError(true)}
+                  referrerPolicy="no-referrer"
                   className="max-w-[260px] sm:max-w-[380px] max-h-[52vh] w-auto h-auto object-contain select-none"
                 />
               </div>
             ) : (
               <div className="flex flex-col items-center">
-                {/* Animasi Pita 3D Huruf M Menggambar Halus */}
+                {/* Animasi Pita 3D Huruf M Menggambar Penuh 100% (pathLength=1000) */}
                 <svg
-                  viewBox="0 0 840 620"
+                  viewBox="0 0 880 650"
                   fill="none"
-                  className="w-52 sm:w-72 h-auto drop-shadow-[0_18px_38px_rgba(190,18,60,0.35)]"
+                  className="w-60 sm:w-80 h-auto overflow-visible drop-shadow-[0_18px_38px_rgba(190,18,60,0.35)]"
                 >
                   <defs>
-                    <linearGradient id="introDepthGrad" x1="110" y1="500" x2="740" y2="100" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="introOrbitGrad" x1="120" y1="90" x2="760" y2="560" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.6" />
+                      <stop offset="50%" stopColor="#BE123C" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#FB7185" stopOpacity="0.2" />
+                    </linearGradient>
+                    <linearGradient id="introDepthGrad" x1="110" y1="500" x2="760" y2="100" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stopColor="#3B0615" />
                       <stop offset="40%" stopColor="#700B26" />
                       <stop offset="75%" stopColor="#4C0519" />
                       <stop offset="100%" stopColor="#26040E" />
                     </linearGradient>
-                    <linearGradient id="introMidGrad" x1="100" y1="470" x2="730" y2="110" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="introMidGrad" x1="100" y1="470" x2="750" y2="110" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stopColor="#881337" />
                       <stop offset="30%" stopColor="#C81040" />
                       <stop offset="58%" stopColor="#9F1239" />
                       <stop offset="85%" stopColor="#E11D48" />
                       <stop offset="100%" stopColor="#7F1030" />
                     </linearGradient>
-                    <linearGradient id="introRidgeGrad" x1="140" y1="440" x2="710" y2="100" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="introRidgeGrad" x1="140" y1="440" x2="740" y2="100" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.65" />
-                      <stop offset="35%" stopColor="#FFE4E6" stopOpacity="0.95" />
-                      <stop offset="68%" stopColor="#FB7185" stopOpacity="0.88" />
-                      <stop offset="100%" stopColor="#FECDD3" stopOpacity="0.85" />
+                      <stop offset="35%" stopColor="#FFE4E6" stopOpacity="0.98" />
+                      <stop offset="68%" stopColor="#FB7185" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#FECDD3" stopOpacity="0.9" />
                     </linearGradient>
                   </defs>
 
+                  {/* Aksen Garis Melingkar Halus di Belakang Huruf M */}
                   <path
-                    d="M172 326 C86 422, 98 544, 202 504 C290 468, 330 220, 396 196 C452 176, 374 418, 420 464 C470 514, 558 148, 640 116 C706 90, 540 456, 598 520 C640 566, 714 520, 764 450"
+                    pathLength="1000"
+                    d="M170 430 C95 270, 235 80, 445 78 C655 76, 785 245, 705 415 C630 570, 405 625, 250 535"
+                    stroke="url(#introOrbitGrad)"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                    className="intro-draw-orbit"
+                  />
+
+                  {/* Lapisan 1: Bayangan Kedalaman 3D */}
+                  <path
+                    pathLength="1000"
+                    d="M192 336 C106 432, 118 554, 222 514 C310 478, 350 230, 416 206 C472 186, 394 428, 440 474 C490 524, 578 158, 660 126 C726 100, 560 466, 618 530 C660 576, 734 530, 784 460"
                     stroke="url(#introDepthGrad)"
                     strokeWidth="86"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     className="intro-draw-depth"
                   />
+
+                  {/* Lapisan 2: Tubuh Utama Pita Burgundy */}
                   <path
-                    d="M166 316 C82 410, 98 530, 198 490 C286 454, 326 208, 392 184 C448 164, 370 406, 416 452 C466 502, 554 136, 636 104 C702 78, 536 444, 594 508 C636 554, 708 510, 758 442"
+                    pathLength="1000"
+                    d="M186 326 C102 420, 118 540, 218 500 C306 464, 346 218, 412 194 C468 174, 390 416, 436 462 C486 512, 574 146, 656 114 C722 88, 556 454, 614 518 C656 564, 728 520, 778 452"
                     stroke="url(#introMidGrad)"
                     strokeWidth="58"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     className="intro-draw-face"
                   />
+
+                  {/* Lapisan 3: Bevel Crimson Tengah */}
                   <path
-                    d="M158 326 C90 410, 110 508, 204 468 C286 434, 326 196, 389 175 C440 158, 374 392, 420 436 C468 482, 554 124, 632 96 C688 75, 536 430, 592 492 C630 534, 696 496, 744 438"
+                    pathLength="1000"
+                    d="M184 328 C106 418, 124 528, 220 488 C306 454, 347 214, 411 191 C464 172, 392 410, 438 454 C486 500, 574 142, 654 112 C714 89, 556 448, 613 510 C654 554, 722 512, 772 448"
+                    stroke="#E11D48"
+                    strokeOpacity="0.65"
+                    strokeWidth="24"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="intro-draw-core"
+                  />
+
+                  {/* Lapisan 4: Garis Kilau Cahaya (Ridge Highlight) Penuh Sampai Ujung */}
+                  <path
+                    pathLength="1000"
+                    d="M178 336 C110 420, 130 518, 224 478 C306 444, 346 206, 409 185 C460 168, 394 402, 440 446 C488 492, 574 134, 652 106 C708 85, 556 440, 612 502 C650 544, 716 506, 764 448"
                     stroke="url(#introRidgeGrad)"
-                    strokeWidth="8"
+                    strokeWidth="8.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     className="intro-draw-ridge"
@@ -926,7 +953,7 @@
               }`}
             >
               <div
-                style={{ "--intro-duration": `${Math.max(1200, Number(minDuration) || 2200)}ms` }}
+                style={{ "--intro-duration": `${Math.max(1800, Number(minDuration) || 2400)}ms` }}
                 className="w-full h-full bg-gradient-to-r from-[#881337] via-[#E11D48] to-[#FB7185] intro-progress-bar"
               />
             </div>
@@ -941,36 +968,41 @@
     function App() {
       const cachedIntro = useMemo(() => readIntroCache(), []);
 
-      const [fbContext, setFbContext] = useState(null);
+      // State Koneksi Backend Google Apps Script (Google Drive)
+      const [scriptUrl, setScriptUrl] = useState(() => getInitialScriptUrl());
+      const [scriptUrlInput, setScriptUrlInput] = useState(() => getInitialScriptUrl());
       const [dbSynced, setDbSynced] = useState(false);
       const [syncError, setSyncError] = useState("");
       const [lastSyncTime, setLastSyncTime] = useState("");
       const [isSyncingNow, setIsSyncingNow] = useState(false);
+      const [adminSessionPin, setAdminSessionPin] = useState("");
+      const [uploadingField, setUploadingField] = useState("");
+      const [uploadProgressText, setUploadProgressText] = useState("");
 
-      // State Animasi Intro Pembuka (Menunggu Data Firebase + Durasi Minimal)
+      // State Animasi Intro Pembuka (Menunggu Data Google Drive + Durasi Minimal)
       const [introPhase, setIntroPhase] = useState(() =>
         cachedIntro && cachedIntro.introEnabled === false ? "done" : "showing"
       );
       const [introMinDone, setIntroMinDone] = useState(false);
-      const [initialFirebaseReady, setInitialFirebaseReady] = useState(false);
+      const [initialDataReady, setInitialDataReady] = useState(false);
 
+      // State Data Aplikasi, Price List & Pengaturan Brand
       const [apps, setApps] = useState(INITIAL_APPS);
       const [pricingPlans, setPricingPlans] = useState(INITIAL_PRICING);
-      const [brandConfig, setBrandConfig] = useState(() => ({
-        ...DEFAULT_BRAND_CONFIG,
-        ...(cachedIntro || {})
-      }));
+      const [brandConfig, setBrandConfig] = useState(() =>
+        cachedIntro ? { ...DEFAULT_BRAND_CONFIG, ...cachedIntro } : DEFAULT_BRAND_CONFIG
+      );
 
-      // State Interaktif & UI
+      // State Interaktif UI, Pencarian, Mockup HP & Galeri
       const [searchQuery, setSearchQuery] = useState("");
       const [selectedPhoneAppId, setSelectedPhoneAppId] = useState(INITIAL_APPS[0].id);
-      const [activePillarIndex, setActivePillarIndex] = useState(1);
+      const [activePillarIndex, setActivePillarIndex] = useState(0);
       const [mousePos, setMousePos] = useState({ x: 50, y: 25 });
       const [phoneTilt, setPhoneTilt] = useState({ rx: 0, ry: 0 });
       const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
       const [cardPhotoIndexes, setCardPhotoIndexes] = useState({});
 
-      // State Modal & Panel Admin Rahasia
+      // State Modal Detail, Showreel, Panel Admin & Notifikasi
       const [adminOpen, setAdminOpen] = useState(false);
       const [adminUnlocked, setAdminUnlocked] = useState(false);
       const [pinInput, setPinInput] = useState("");
@@ -981,8 +1013,6 @@
       const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
       const [showreelModalOpen, setShowreelModalOpen] = useState(false);
       const [confirmDelete, setConfirmDelete] = useState(null);
-
-      // Notifikasi Toast
       const [toast, setToast] = useState(null);
       const toastTimerRef = useRef(null);
 
@@ -991,10 +1021,10 @@
         setToast({ message, type });
         toastTimerRef.current = setTimeout(() => {
           setToast(null);
-        }, 3600);
+        }, 3800);
       }, []);
 
-      const formatNowTime = () => {
+      const formatNowTime = useCallback(() => {
         try {
           return new Date().toLocaleTimeString("id-ID", {
             hour: "2-digit",
@@ -1002,20 +1032,232 @@
             second: "2-digit"
           });
         } catch (e) {
-          return "Baru saja";
+          return "";
+        }
+      }, []);
+
+      const describeBackendError = (err) => {
+        const msg = err?.message || String(err || "");
+        if (msg.toLowerCase().includes("pin")) {
+          return msg;
+        }
+        if (msg.toLowerCase().includes("failed to fetch") || msg.toLowerCase().includes("network")) {
+          return "Tidak dapat terhubung ke Web App Google Apps Script. Pastikan URL benar dan akses deployment diatur ke 'Anyone' (Siapa saja).";
+        }
+        return msg || "Gagal menyinkronkan data dengan Google Drive.";
+      };
+
+      // Helper Komunikasi ke Google Apps Script (Tanpa Preflight CORS)
+      const callAppsScript = useCallback(async (targetUrl, action, payload = null) => {
+        const cleanUrl = (targetUrl || "").trim();
+        if (!cleanUrl) {
+          throw new Error("URL Web App Google Apps Script belum diisi.");
+        }
+
+        let response;
+        if (action === "getAll") {
+          const separator = cleanUrl.includes("?") ? "&" : "?";
+          response = await fetch(`${cleanUrl}${separator}action=getAll&t=${Date.now()}`, {
+            method: "GET",
+            redirect: "follow"
+          });
+        } else {
+          response = await fetch(cleanUrl, {
+            method: "POST",
+            redirect: "follow",
+            headers: {
+              "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify({
+              action,
+              ...(payload || {})
+            })
+          });
+        }
+
+        if (!response.ok) {
+          throw new Error(`Server merespons status HTTP ${response.status}.`);
+        }
+
+        const text = await response.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error("Respons dari Google Apps Script bukan JSON valid. Periksa kode & izin Web App.");
+        }
+
+        if (json && json.ok === false) {
+          throw new Error(json.error || "Permintaan ditolak oleh server Apps Script.");
+        }
+
+        return json;
+      }, []);
+
+      // Helper Kompresi & Konversi File Gambar ke Base64 sebelum diunggah ke Google Drive
+      const prepareImageForUpload = (file) => {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type || !file.type.startsWith("image/")) {
+            reject(new Error("Pilih file gambar (JPG, PNG, WEBP, atau GIF)."));
+            return;
+          }
+
+          // Untuk GIF animasi, kirim apa adanya tanpa canvas agar animasi tetap bergerak
+          if (file.type === "image/gif") {
+            if (file.size > 7 * 1024 * 1024) {
+              reject(new Error("Ukuran GIF maksimal 7 MB agar unggahan lancar."));
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+              resolve({
+                base64Data: String(reader.result || ""),
+                mimeType: "image/gif",
+                fileName: file.name || `intro_${Date.now()}.gif`
+              });
+            };
+            reader.onerror = () => reject(new Error("Gagal membaca file GIF."));
+            reader.readAsDataURL(file);
+            return;
+          }
+
+          // Untuk gambar statis (JPG/PNG/WEBP), optimalkan resolusi maks 1400px agar upload cepat
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxSide = 1400;
+                let targetW = img.width;
+                let targetH = img.height;
+                if (targetW > maxSide || targetH > maxSide) {
+                  if (targetW >= targetH) {
+                    targetH = Math.round((targetH * maxSide) / targetW);
+                    targetW = maxSide;
+                  } else {
+                    targetW = Math.round((targetW * maxSide) / targetH);
+                    targetH = maxSide;
+                  }
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                // Pertahankan transparansi jika PNG/WEBP
+                const keepAlpha = file.type === "image/png" || file.type === "image/webp";
+                const outputMime = keepAlpha ? "image/webp" : "image/jpeg";
+                const dataUrl = canvas.toDataURL(outputMime, 0.86);
+                const ext = keepAlpha ? ".webp" : ".jpg";
+                const baseName = (file.name || "image").replace(/\.[^/.]+$/, "");
+
+                resolve({
+                  base64Data: dataUrl,
+                  mimeType: outputMime,
+                  fileName: `${baseName}${ext}`
+                });
+              } catch (canvasErr) {
+                resolve({
+                  base64Data: String(reader.result || ""),
+                  mimeType: file.type,
+                  fileName: file.name || `img_${Date.now()}.jpg`
+                });
+              }
+            };
+            img.onerror = () => reject(new Error("File gambar rusak atau tidak didukung."));
+            img.src = String(reader.result || "");
+          };
+          reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+          reader.readAsDataURL(file);
+        });
+      };
+
+      // Upload 1 File Gambar ke Google Drive via Apps Script
+      const uploadSingleFileToDrive = async (file, folderType) => {
+        if (!scriptUrl) {
+          throw new Error(
+            "URL Web App Google Apps Script belum terpasang. Isi dahulu di tab Sinkronisasi."
+          );
+        }
+        const prepared = await prepareImageForUpload(file);
+        const res = await callAppsScript(scriptUrl, "uploadImage", {
+          pin: adminSessionPin || brandConfig.adminPin || "2026",
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
+          base64Data: prepared.base64Data,
+          folderType
+        });
+        if (!res || !res.url) {
+          throw new Error("Server tidak mengembalikan URL gambar dari Google Drive.");
+        }
+        return res.url;
+      };
+
+      const handleUploadSingleImage = async (e, folderType, fieldKey, onSuccessUrl) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+
+        setUploadingField(fieldKey);
+        setUploadProgressText("Mengunggah ke Google Drive...");
+        try {
+          const driveUrl = await uploadSingleFileToDrive(file, folderType);
+          onSuccessUrl(driveUrl);
+          showToast("Gambar berhasil diunggah ke Google Drive!", "success");
+        } catch (err) {
+          showToast(describeBackendError(err), "error");
+        } finally {
+          setUploadingField("");
+          setUploadProgressText("");
         }
       };
 
-      const describeFirebaseError = (err) => {
-        const code = err?.code || "";
-        const msg = err?.message || "";
-        if (code.includes("permission-denied") || msg.toLowerCase().includes("permission")) {
-          return "Akses Firestore ditolak (permission-denied). Pastikan firestore.rules sudah di-Publish di Firebase Console.";
+      // Upload Banyak Foto Galeri Sekaligus ke Google Drive
+      const handleUploadMultipleGallery = async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = "";
+        if (files.length === 0) return;
+
+        setUploadingField("gallery");
+        const uploadedUrls = [];
+
+        try {
+          for (let i = 0; i < files.length; i++) {
+            setUploadProgressText(`Mengunggah foto ${i + 1} dari ${files.length}...`);
+            const url = await uploadSingleFileToDrive(files[i], "gallery");
+            uploadedUrls.push(url);
+          }
+
+          if (uploadedUrls.length > 0) {
+            setAppForm((prev) => {
+              const existingFilled = (prev.galleryUrls || []).filter((u) => u && u.trim().length > 0);
+              return {
+                ...prev,
+                galleryUrls: [...existingFilled, ...uploadedUrls]
+              };
+            });
+            showToast(
+              `${uploadedUrls.length} foto galeri berhasil diunggah ke Google Drive!`,
+              "success"
+            );
+          }
+        } catch (err) {
+          if (uploadedUrls.length > 0) {
+            setAppForm((prev) => {
+              const existingFilled = (prev.galleryUrls || []).filter((u) => u && u.trim().length > 0);
+              return {
+                ...prev,
+                galleryUrls: [...existingFilled, ...uploadedUrls]
+              };
+            });
+          }
+          showToast(describeBackendError(err), "error");
+        } finally {
+          setUploadingField("");
+          setUploadProgressText("");
         }
-        if (code.includes("unavailable") || msg.toLowerCase().includes("offline")) {
-          return "Tidak dapat menjangkau server Firebase. Periksa koneksi internet Anda.";
-        }
-        return msg || "Gagal menyinkronkan data ke Firebase.";
       };
 
       // Form State Aplikasi & Price List
@@ -1083,60 +1325,61 @@
         }
       }, [brandConfig.brandName, brandConfig.badgeText]);
 
-      // Inisialisasi Firebase SDK v10
-      useEffect(() => {
-        const bootFirebase = () => {
-          const sdk = window.__FIREBASE_SDK__;
-          if (!sdk || !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) return;
+      // Helper Menerapkan Data dari Respons Google Drive (Apps Script)
+      const applyRemoteDatabase = useCallback((remoteData) => {
+        if (!remoteData || typeof remoteData !== "object") return;
 
-          try {
-            const existingApps = sdk.getApps();
-            const app = existingApps.length > 0 ? existingApps[0] : sdk.initializeApp(FIREBASE_CONFIG);
+        if (Array.isArray(remoteData.apps) && remoteData.apps.length > 0) {
+          const normalizedApps = remoteData.apps.map((raw) => {
+            const gallery =
+              Array.isArray(raw.galleryUrls) && raw.galleryUrls.length > 0
+                ? raw.galleryUrls
+                : raw.bannerUrl
+                ? [raw.bannerUrl]
+                : [];
+            return { ...raw, galleryUrls: gallery };
+          });
+          normalizedApps.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          setApps(normalizedApps);
+        }
 
-            let db;
-            try {
-              db = sdk.initializeFirestore(app, {
-                experimentalAutoDetectLongPolling: true
-              });
-            } catch (e) {
-              db = sdk.getFirestore(app);
-            }
+        if (Array.isArray(remoteData.pricingPlans) && remoteData.pricingPlans.length > 0) {
+          const sortedPlans = [...remoteData.pricingPlans].sort(
+            (a, b) => (a.orderOrder || 0) - (b.orderOrder || 0)
+          );
+          setPricingPlans(sortedPlans);
+        }
 
-            try {
-              const auth = sdk.getAuth(app);
-              sdk.signInAnonymously(auth).catch(() => {});
-            } catch (e) {}
-
-            setFbContext({ sdk, db });
-          } catch (err) {
-            setSyncError(describeFirebaseError(err));
-          }
-        };
-
-        if (window.__FIREBASE_SDK__) {
-          bootFirebase();
-        } else {
-          window.addEventListener("firebase-sdk-ready", bootFirebase);
-          return () => window.removeEventListener("firebase-sdk-ready", bootFirebase);
+        if (remoteData.brandConfig && typeof remoteData.brandConfig === "object") {
+          const mergedBrand = {
+            ...DEFAULT_BRAND_CONFIG,
+            ...remoteData.brandConfig,
+            sec2PhoneImageUrl:
+              remoteData.brandConfig.sec2PhoneImageUrl ||
+              remoteData.brandConfig.sec2ImageUrl ||
+              DEFAULT_BRAND_CONFIG.sec2PhoneImageUrl
+          };
+          setBrandConfig(mergedBrand);
+          saveIntroCache(mergedBrand);
         }
       }, []);
 
       // ======================================================================
-      // KONTROL DURASI & TRANSISI INTRO PEMBUKA (JEDA AMBIL DATA FIREBASE)
+      // KONTROL DURASI & TRANSISI INTRO PEMBUKA (JEDA AMBIL DATA GOOGLE DRIVE)
       // ======================================================================
       useEffect(() => {
         if (introPhase !== "showing") return;
 
-        const minMs = Math.max(1200, Number(brandConfig.introMinDuration) || 2200);
+        const minMs = Math.max(1800, Number(brandConfig.introMinDuration) || 2400);
         const minTimer = setTimeout(() => {
           setIntroMinDone(true);
         }, minMs);
 
-        // Pengaman maksimal 4.2 detik agar pengunjung tidak tertahan saat jaringan lambat
+        // Pengaman maksimal 5 detik agar pengunjung tidak tertahan saat jaringan lambat
         const safetyTimer = setTimeout(() => {
           setIntroMinDone(true);
-          setInitialFirebaseReady(true);
-        }, Math.max(minMs + 1800, 4200));
+          setInitialDataReady(true);
+        }, Math.max(minMs + 2200, 5000));
 
         return () => {
           clearTimeout(minTimer);
@@ -1145,14 +1388,14 @@
       }, [introPhase]);
 
       useEffect(() => {
-        if (introPhase === "showing" && introMinDone && initialFirebaseReady) {
+        if (introPhase === "showing" && introMinDone && initialDataReady) {
           setIntroPhase("fading");
           const fadeTimer = setTimeout(() => {
             setIntroPhase("done");
           }, 520);
           return () => clearTimeout(fadeTimer);
         }
-      }, [introPhase, introMinDone, initialFirebaseReady]);
+      }, [introPhase, introMinDone, initialDataReady]);
 
       useEffect(() => {
         if (introPhase !== "done") {
@@ -1168,158 +1411,50 @@
       const replayIntroPreview = () => {
         setAdminOpen(false);
         setIntroMinDone(false);
-        setInitialFirebaseReady(true);
+        setInitialDataReady(true);
         setIntroPhase("showing");
       };
 
       // ======================================================================
-      // LISTENER REAL-TIME FIRESTORE (AUTO-SYNC SEMUA PERANGKAT)
+      // AMBIL DATA AWAL DARI GOOGLE DRIVE VIA GOOGLE APPS SCRIPT
       // ======================================================================
       useEffect(() => {
-        if (!fbContext) return;
-        const { sdk, db } = fbContext;
-        let appsReady = false;
-        let pricingReady = false;
-        let brandReady = false;
-        const markInitialLoaded = () => {
-          if (appsReady && pricingReady && brandReady) {
-            setInitialFirebaseReady(true);
-          }
-        };
+        let cancelled = false;
 
-        const appsCol = sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps");
-        const unsubApps = sdk.onSnapshot(
-          appsCol,
-          (snapshot) => {
+        const fetchInitialData = async () => {
+          if (!scriptUrl) {
+            setDbSynced(false);
+            setSyncError("");
+            setInitialDataReady(true);
+            return;
+          }
+
+          try {
+            const res = await callAppsScript(scriptUrl, "getAll");
+            if (cancelled) return;
+
+            if (res && res.data) {
+              applyRemoteDatabase(res.data);
+            }
             setDbSynced(true);
             setSyncError("");
             setLastSyncTime(formatNowTime());
-            if (snapshot.empty) {
-              INITIAL_APPS.forEach((item) => {
-                const { id, ...data } = item;
-                sdk
-                  .setDoc(
-                    sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id),
-                    data,
-                    { merge: true }
-                  )
-                  .catch(() => {});
-              });
-            } else {
-              const list = snapshot.docs.map((d) => {
-                const raw = d.data();
-                const gallery =
-                  Array.isArray(raw.galleryUrls) && raw.galleryUrls.length > 0
-                    ? raw.galleryUrls
-                    : raw.bannerUrl
-                    ? [raw.bannerUrl]
-                    : [];
-                return { id: d.id, ...raw, galleryUrls: gallery };
-              });
-              list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-              setApps(list);
-            }
-            appsReady = true;
-            markInitialLoaded();
-          },
-          (err) => {
+          } catch (err) {
+            if (cancelled) return;
             setDbSynced(false);
-            setSyncError(describeFirebaseError(err));
-            appsReady = true;
-            markInitialLoaded();
-          }
-        );
-
-        const pricingCol = sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing");
-        const unsubPricing = sdk.onSnapshot(
-          pricingCol,
-          (snapshot) => {
-            setLastSyncTime(formatNowTime());
-            if (snapshot.empty) {
-              INITIAL_PRICING.forEach((plan) => {
-                const { id, ...data } = plan;
-                sdk
-                  .setDoc(
-                    sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id),
-                    data,
-                    { merge: true }
-                  )
-                  .catch(() => {});
-              });
-            } else {
-              const pList = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-              pList.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
-              setPricingPlans(pList);
+            setSyncError(describeBackendError(err));
+          } finally {
+            if (!cancelled) {
+              setInitialDataReady(true);
             }
-            pricingReady = true;
-            markInitialLoaded();
-          },
-          (err) => {
-            setSyncError(describeFirebaseError(err));
-            pricingReady = true;
-            markInitialLoaded();
           }
-        );
-
-        const brandDoc = sdk.doc(
-          db,
-          "artifacts",
-          NAMESPACE_ID,
-          "public",
-          "data",
-          "brand_config",
-          "main"
-        );
-        const unsubBrand = sdk.onSnapshot(
-          brandDoc,
-          (snap) => {
-            setLastSyncTime(formatNowTime());
-            if (snap.exists()) {
-              const data = snap.data();
-
-              // Migrasi otomatis jika Firestore masih menyimpan judul bawaan versi lama
-              const hasLegacyHero =
-                data.heroTitleLine1 === "Kasir praktis per jenis usaha." ||
-                data.badgeText === "Aplikasi Kasir & Pembukuan Android 100% Offline";
-
-              const merged = {
-                ...DEFAULT_BRAND_CONFIG,
-                ...data,
-                sec2PhoneImageUrl:
-                  data.sec2PhoneImageUrl || data.sec2ImageUrl || DEFAULT_BRAND_CONFIG.sec2PhoneImageUrl
-              };
-
-              if (hasLegacyHero) {
-                merged.badgeText = DEFAULT_BRAND_CONFIG.badgeText;
-                merged.heroTitleLine1 = DEFAULT_BRAND_CONFIG.heroTitleLine1;
-                merged.heroTitleLine2 = DEFAULT_BRAND_CONFIG.heroTitleLine2;
-                merged.heroSubtitle = DEFAULT_BRAND_CONFIG.heroSubtitle;
-                merged.playButtonLabel = DEFAULT_BRAND_CONFIG.playButtonLabel;
-                sdk.setDoc(brandDoc, merged, { merge: true }).catch(() => {});
-              }
-
-              setBrandConfig(merged);
-              saveIntroCache(merged);
-            } else {
-              sdk.setDoc(brandDoc, DEFAULT_BRAND_CONFIG, { merge: true }).catch(() => {});
-              saveIntroCache(DEFAULT_BRAND_CONFIG);
-            }
-            brandReady = true;
-            markInitialLoaded();
-          },
-          (err) => {
-            setSyncError(describeFirebaseError(err));
-            brandReady = true;
-            markInitialLoaded();
-          }
-        );
-
-        return () => {
-          unsubApps();
-          unsubPricing();
-          unsubBrand();
         };
-      }, [fbContext]);
+
+        fetchInitialData();
+        return () => {
+          cancelled = true;
+        };
+      }, [scriptUrl, callAppsScript, applyRemoteDatabase]);
 
       useEffect(() => {
         if (apps.length > 0 && !apps.some((a) => a.id === selectedPhoneAppId)) {
@@ -1327,55 +1462,26 @@
         }
       }, [apps, selectedPhoneAppId]);
 
-      // Tarik (Pull) Data Terbaru dari Firebase
-      const handlePullFromFirebase = async () => {
-        if (!fbContext) {
-          showToast("SDK Firebase belum siap.", "error");
+      // Tarik (Pull) Data Terbaru dari Google Drive (Apps Script)
+      const handlePullFromServer = async (overrideUrl) => {
+        const target = typeof overrideUrl === "string" ? overrideUrl.trim() : scriptUrl;
+        if (!target) {
+          showToast("Tempelkan URL Web App Apps Script terlebih dahulu di tab Sinkronisasi.", "error");
           return;
         }
         setIsSyncingNow(true);
-        const { sdk, db } = fbContext;
         try {
-          const [appsSnap, pricingSnap, brandSnap] = await Promise.all([
-            sdk.getDocs(sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps")),
-            sdk.getDocs(sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing")),
-            sdk.getDoc(
-              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main")
-            )
-          ]);
-
-          if (!appsSnap.empty) {
-            const list = appsSnap.docs.map((d) => {
-              const raw = d.data();
-              const gallery =
-                Array.isArray(raw.galleryUrls) && raw.galleryUrls.length > 0
-                  ? raw.galleryUrls
-                  : raw.bannerUrl
-                  ? [raw.bannerUrl]
-                  : [];
-              return { id: d.id, ...raw, galleryUrls: gallery };
-            });
-            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            setApps(list);
+          const res = await callAppsScript(target, "getAll");
+          if (res && res.data) {
+            applyRemoteDatabase(res.data);
           }
-
-          if (!pricingSnap.empty) {
-            const pList = pricingSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-            pList.sort((a, b) => (a.orderOrder || 0) - (b.orderOrder || 0));
-            setPricingPlans(pList);
-          }
-
-          if (brandSnap.exists()) {
-            setBrandConfig((prev) => ({ ...prev, ...brandSnap.data() }));
-          }
-
           setDbSynced(true);
           setSyncError("");
           setLastSyncTime(formatNowTime());
-          showToast("Data berhasil ditarik dari Firebase!", "success");
+          showToast("Data berhasil ditarik dari Google Drive!", "success");
         } catch (err) {
           setDbSynced(false);
-          const msg = describeFirebaseError(err);
+          const msg = describeBackendError(err);
           setSyncError(msg);
           showToast(msg, "error");
         } finally {
@@ -1383,63 +1489,52 @@
         }
       };
 
-      // Kirim (Push) Semua Data Saat Ini ke Firebase
-      const handlePushAllToFirebase = async () => {
-        if (!fbContext) {
-          showToast("SDK Firebase belum siap.", "error");
+      // Kirim (Push) Semua Data Saat Ini ke Google Drive (Apps Script)
+      const handlePushAllToServer = async () => {
+        if (!scriptUrl) {
+          showToast("URL Web App Apps Script belum terpasang.", "error");
           return;
         }
         setIsSyncingNow(true);
-        const { sdk, db } = fbContext;
         try {
-          const tasks = [];
-
-          // Push Brand Config
-          tasks.push(
-            sdk.setDoc(
-              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main"),
-              brandConfig,
-              { merge: true }
-            )
-          );
-
-          // Push Apps
-          apps.forEach((item) => {
-            const { id, ...data } = item;
-            tasks.push(
-              sdk.setDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id),
-                data,
-                { merge: true }
-              )
-            );
+          const res = await callAppsScript(scriptUrl, "pushAll", {
+            pin: adminSessionPin || brandConfig.adminPin || "2026",
+            apps,
+            pricingPlans,
+            brandConfig
           });
-
-          // Push Pricing
-          pricingPlans.forEach((plan) => {
-            const { id, ...data } = plan;
-            tasks.push(
-              sdk.setDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id),
-                data,
-                { merge: true }
-              )
-            );
-          });
-
-          await Promise.all(tasks);
+          if (res && res.data) {
+            applyRemoteDatabase(res.data);
+          }
           setDbSynced(true);
           setSyncError("");
           setLastSyncTime(formatNowTime());
-          showToast("Seluruh data berhasil dikirim & disinkronkan ke Firebase!", "success");
+          showToast("Seluruh data berhasil disimpan ke Google Drive!", "success");
         } catch (err) {
           setDbSynced(false);
-          const msg = describeFirebaseError(err);
+          const msg = describeBackendError(err);
           setSyncError(msg);
           showToast(msg, "error");
         } finally {
           setIsSyncingNow(false);
         }
+      };
+
+      // Simpan URL Web App Apps Script di Browser (untuk Uji Coba Langsung)
+      const handleSaveScriptUrl = async (e) => {
+        e.preventDefault();
+        const cleaned = scriptUrlInput.trim();
+        try {
+          localStorage.setItem(SCRIPT_URL_STORAGE_KEY, cleaned);
+        } catch (err) {}
+        setScriptUrl(cleaned);
+        if (!cleaned) {
+          setDbSynced(false);
+          setSyncError("");
+          showToast("URL Web App dikosongkan (mode lokal).", "success");
+          return;
+        }
+        await handlePullFromServer(cleaned);
       };
 
       const handleMouseMove = (e) => {
@@ -1519,15 +1614,8 @@
           )
         );
 
-        if (fbContext) {
-          try {
-            const { sdk, db } = fbContext;
-            const ref = sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", targetApp.id);
-            await sdk.updateDoc(ref, { downloads: sdk.increment(1) }).catch(async () => {
-              const { id, ...rest } = targetApp;
-              await sdk.setDoc(ref, { ...rest, downloads: nextCount }, { merge: true });
-            });
-          } catch (err) {}
+        if (scriptUrl) {
+          callAppsScript(scriptUrl, "incrementDownload", { id: targetApp.id }).catch(() => {});
         }
 
         showToast(`Mengunduh ${targetApp.name} (${targetApp.version})...`, "success");
@@ -1554,10 +1642,40 @@
       // ======================================================================
       // LOGIKA PANEL ADMIN
       // ======================================================================
-      const handleUnlockAdmin = (e) => {
+      const handleUnlockAdmin = async (e) => {
         e.preventDefault();
+        const enteredPin = pinInput.trim();
+        if (!enteredPin) {
+          showToast("Masukkan PIN Admin.", "error");
+          return;
+        }
+
+        // Jika Apps Script aktif, verifikasi PIN langsung ke backend Apps Script
+        if (scriptUrl) {
+          setIsSyncingNow(true);
+          try {
+            await callAppsScript(scriptUrl, "verifyPin", { pin: enteredPin });
+            setAdminSessionPin(enteredPin);
+            setAdminUnlocked(true);
+            setPinInput("");
+            showToast("Panel Admin Mara Pos terbuka.", "success");
+            return;
+          } catch (err) {
+            const msg = describeBackendError(err);
+            // Jika PIN salah dari server, tolak akses
+            if (msg.toLowerCase().includes("pin")) {
+              showToast(msg, "error");
+              return;
+            }
+            // Jika server sedang tidak terjangkau, fallback ke verifikasi lokal agar admin tetap bisa mengubah URL
+          } finally {
+            setIsSyncingNow(false);
+          }
+        }
+
         const validPin = (brandConfig.adminPin || "2026").trim();
-        if (pinInput.trim() === validPin) {
+        if (enteredPin === validPin) {
+          setAdminSessionPin(enteredPin);
           setAdminUnlocked(true);
           setPinInput("");
           showToast("Panel Admin Mara Pos terbuka.", "success");
@@ -1639,47 +1757,59 @@
 
         try {
           if (editingApp) {
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.setDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", editingApp.id),
-                {
-                  ...payload,
-                  downloads: Number(editingApp.downloads) || 0,
-                  createdAt: editingApp.createdAt || Date.now()
-                },
-                { merge: true }
-              );
+            const updatedRecord = {
+              ...editingApp,
+              ...payload,
+              downloads: Number(editingApp.downloads) || 0,
+              createdAt: editingApp.createdAt || Date.now()
+            };
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "saveApp", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id: editingApp.id,
+                app: updatedRecord
+              });
+              if (res && res.data) applyRemoteDatabase(res.data);
               setDbSynced(true);
               setSyncError("");
               setLastSyncTime(formatNowTime());
             }
             setApps((prev) =>
-              prev.map((item) => (item.id === editingApp.id ? { ...item, ...payload } : item))
+              prev.map((item) => (item.id === editingApp.id ? updatedRecord : item))
             );
             showToast(`Aplikasi "${payload.name}" berhasil diperbarui.`, "success");
           } else {
-            const newRecord = { ...payload, downloads: 0, createdAt: Date.now() };
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.addDoc(
-                sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "apps"),
-                newRecord
-              );
+            const newId = `app-${Date.now()}`;
+            const newRecord = { id: newId, ...payload, downloads: 0, createdAt: Date.now() };
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "saveApp", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id: newId,
+                app: newRecord
+              });
+              if (res && res.data) {
+                applyRemoteDatabase(res.data);
+              } else {
+                setApps((prev) => [newRecord, ...prev]);
+              }
               setDbSynced(true);
               setSyncError("");
               setLastSyncTime(formatNowTime());
             } else {
-              setApps((prev) => [{ id: `app-${Date.now()}`, ...newRecord }, ...prev]);
+              setApps((prev) => [newRecord, ...prev]);
             }
             showToast(`Aplikasi "${payload.name}" berhasil ditambahkan.`, "success");
           }
           setEditingApp(null);
           setAppForm(emptyAppForm);
         } catch (err) {
-          const msg = describeFirebaseError(err);
+          const msg = describeBackendError(err);
           setSyncError(msg);
           showToast(msg, "error");
+        } finally {
+          setIsSyncingNow(false);
         }
       };
 
@@ -1739,42 +1869,54 @@
 
         try {
           if (editingPlan) {
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.setDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", editingPlan.id),
-                payload,
-                { merge: true }
-              );
+            const updatedPlan = { id: editingPlan.id, ...payload };
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "savePlan", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id: editingPlan.id,
+                plan: updatedPlan
+              });
+              if (res && res.data) applyRemoteDatabase(res.data);
               setDbSynced(true);
               setSyncError("");
               setLastSyncTime(formatNowTime());
             }
             setPricingPlans((prev) =>
-              prev.map((p) => (p.id === editingPlan.id ? { ...p, ...payload } : p))
+              prev.map((p) => (p.id === editingPlan.id ? updatedPlan : p))
             );
             showToast(`Paket "${payload.name}" diperbarui.`, "success");
           } else {
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.addDoc(
-                sdk.collection(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing"),
-                payload
-              );
+            const newPlanId = `plan-${Date.now()}`;
+            const newPlanRecord = { id: newPlanId, ...payload };
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "savePlan", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id: newPlanId,
+                plan: newPlanRecord
+              });
+              if (res && res.data) {
+                applyRemoteDatabase(res.data);
+              } else {
+                setPricingPlans((prev) => [...prev, newPlanRecord]);
+              }
               setDbSynced(true);
               setSyncError("");
               setLastSyncTime(formatNowTime());
             } else {
-              setPricingPlans((prev) => [...prev, { id: `plan-${Date.now()}`, ...payload }]);
+              setPricingPlans((prev) => [...prev, newPlanRecord]);
             }
             showToast(`Paket "${payload.name}" ditambahkan.`, "success");
           }
           setEditingPlan(null);
           setPlanForm(emptyPlanForm);
         } catch (err) {
-          const msg = describeFirebaseError(err);
+          const msg = describeBackendError(err);
           setSyncError(msg);
           showToast(msg, "error");
+        } finally {
+          setIsSyncingNow(false);
         }
       };
 
@@ -1783,27 +1925,34 @@
         const { type, id } = confirmDelete;
         try {
           if (type === "app") {
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.deleteDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "apps", id)
-              );
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "deleteApp", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id
+              });
+              if (res && res.data) applyRemoteDatabase(res.data);
+              setLastSyncTime(formatNowTime());
             }
             setApps((prev) => prev.filter((item) => item.id !== id));
             showToast("Aplikasi berhasil dihapus.", "success");
           } else if (type === "plan") {
-            if (fbContext) {
-              const { sdk, db } = fbContext;
-              await sdk.deleteDoc(
-                sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "pricing", id)
-              );
+            if (scriptUrl) {
+              setIsSyncingNow(true);
+              const res = await callAppsScript(scriptUrl, "deletePlan", {
+                pin: adminSessionPin || brandConfig.adminPin || "2026",
+                id
+              });
+              if (res && res.data) applyRemoteDatabase(res.data);
+              setLastSyncTime(formatNowTime());
             }
             setPricingPlans((prev) => prev.filter((p) => p.id !== id));
             showToast("Paket harga berhasil dihapus.", "success");
           }
         } catch (err) {
-          showToast(describeFirebaseError(err), "error");
+          showToast(describeBackendError(err), "error");
         } finally {
+          setIsSyncingNow(false);
           setConfirmDelete(null);
         }
       };
@@ -1812,22 +1961,27 @@
         e.preventDefault();
         try {
           saveIntroCache(brandConfig);
-          if (fbContext) {
-            const { sdk, db } = fbContext;
-            await sdk.setDoc(
-              sdk.doc(db, "artifacts", NAMESPACE_ID, "public", "data", "brand_config", "main"),
-              brandConfig,
-              { merge: true }
-            );
+          if (scriptUrl) {
+            setIsSyncingNow(true);
+            const res = await callAppsScript(scriptUrl, "saveBrandConfig", {
+              pin: adminSessionPin || brandConfig.adminPin || "2026",
+              brandConfig
+            });
+            if (res && res.data) applyRemoteDatabase(res.data);
+            if (brandConfig.adminPin && brandConfig.adminPin.trim()) {
+              setAdminSessionPin(brandConfig.adminPin.trim());
+            }
             setDbSynced(true);
             setSyncError("");
             setLastSyncTime(formatNowTime());
           }
           showToast("Pengaturan intro, layar HP, foto, teks & kontak berhasil disimpan.", "success");
         } catch (err) {
-          const msg = describeFirebaseError(err);
+          const msg = describeBackendError(err);
           setSyncError(msg);
           showToast(msg, "error");
+        } finally {
+          setIsSyncingNow(false);
         }
       };
 
@@ -1858,7 +2012,7 @@
           onMouseMove={handleMouseMove}
           className="min-h-screen bg-[#090305] text-[#FAF5F6] overflow-x-hidden relative"
         >
-          {/* Layar Animasi Intro Pembuka Web (Jeda Muat Data Firebase) */}
+          {/* Layar Animasi Intro Pembuka Web (Jeda Muat Data Google Drive) */}
           <IntroSplash
             phase={introPhase}
             brandName={brandConfig.brandName}
@@ -3196,7 +3350,7 @@
                     {adminUnlocked && (
                       <button
                         type="button"
-                        onClick={handlePullFromFirebase}
+                        onClick={() => handlePullFromServer()}
                         disabled={isSyncingNow}
                         className="px-3 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600 border border-rose-400/30 text-rose-100 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
@@ -3387,9 +3541,34 @@
                             {/* Icon & Multi-Foto Gallery */}
                             <div className="p-3.5 rounded-xl bg-[#1C080F] border border-rose-400/20 space-y-3">
                               <div>
-                                <label className="block text-xs font-semibold text-rose-200 mb-1">
-                                  Link Gambar Icon Aplikasi (https://...)
-                                </label>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <label className="text-xs font-semibold text-rose-200">
+                                    Icon Aplikasi (Upload ke Drive atau Tempel Link)
+                                  </label>
+                                  <label
+                                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                                      uploadingField === "appIcon"
+                                        ? "bg-rose-800/60 text-rose-200 cursor-wait"
+                                        : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                                    }`}
+                                  >
+                                    <Icon name="upload" className="w-3 h-3" />
+                                    <span>
+                                      {uploadingField === "appIcon" ? "Mengunggah..." : "Upload Icon"}
+                                    </span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      disabled={Boolean(uploadingField)}
+                                      onChange={(e) =>
+                                        handleUploadSingleImage(e, "icons", "appIcon", (url) =>
+                                          setAppForm((prev) => ({ ...prev, iconUrl: url }))
+                                        )
+                                      }
+                                      className="hidden"
+                                    />
+                                  </label>
+                                </div>
                                 <div className="flex items-center gap-2">
                                   <SafeUrlImage
                                     src={appForm.iconUrl}
@@ -3403,25 +3582,50 @@
                                     onChange={(e) =>
                                       setAppForm({ ...appForm, iconUrl: e.target.value })
                                     }
-                                    placeholder="https://.../icon-app.png"
+                                    placeholder="Otomatis terisi setelah upload, atau tempel link..."
                                     className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                                   />
                                 </div>
                               </div>
 
                               <div className="pt-2 border-t border-rose-200/10 space-y-2">
-                                <div className="flex items-center justify-between">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                   <label className="text-xs font-semibold text-rose-200">
-                                    Link Foto Galeri / Screenshot (Bisa Lebih dari 1)
+                                    Foto Galeri / Screenshot (Bisa Upload Banyak Sekaligus)
                                   </label>
-                                  <button
-                                    type="button"
-                                    onClick={addGalleryField}
-                                    className="px-2.5 py-1 rounded-md bg-rose-600/30 hover:bg-rose-600 text-rose-100 hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <Icon name="plus" className="w-3 h-3" />
-                                    <span>Tambah Foto</span>
-                                  </button>
+                                  <div className="flex items-center gap-1.5">
+                                    <label
+                                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                                        uploadingField === "gallery"
+                                          ? "bg-rose-800/60 text-rose-200 cursor-wait"
+                                          : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                                      }`}
+                                    >
+                                      <Icon name="upload" className="w-3 h-3" />
+                                      <span>
+                                        {uploadingField === "gallery"
+                                          ? uploadProgressText || "Mengunggah..."
+                                          : "Upload Foto"}
+                                      </span>
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        multiple
+                                        disabled={Boolean(uploadingField)}
+                                        onChange={handleUploadMultipleGallery}
+                                        className="hidden"
+                                      />
+                                    </label>
+
+                                    <button
+                                      type="button"
+                                      onClick={addGalleryField}
+                                      className="px-2.5 py-1 rounded-md bg-rose-600/25 hover:bg-rose-600 text-rose-100 hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Icon name="plus" className="w-3 h-3" />
+                                      <span>+ Link</span>
+                                    </button>
+                                  </div>
                                 </div>
 
                                 {appForm.galleryUrls.map((url, idx) => (
@@ -3840,7 +4044,7 @@
                                   Durasi Jeda Minimal
                                 </label>
                                 <select
-                                  value={Number(brandConfig.introMinDuration) || 2200}
+                                  value={Number(brandConfig.introMinDuration) || 2400}
                                   onChange={(e) =>
                                     setBrandConfig({
                                       ...brandConfig,
@@ -3849,18 +4053,43 @@
                                   }
                                   className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                                 >
-                                  <option value={1500}>1,5 detik (Cepat)</option>
-                                  <option value={2200}>2,2 detik (Standar)</option>
-                                  <option value={3000}>3,0 detik (Santai)</option>
-                                  <option value={3800}>3,8 detik (Penuh)</option>
+                                  <option value={1800}>1,8 detik (Cepat)</option>
+                                  <option value={2400}>2,4 detik (Standar Penuh)</option>
+                                  <option value={3200}>3,2 detik (Santai)</option>
+                                  <option value={4000}>4,0 detik (Ekstra)</option>
                                 </select>
                               </div>
                             </div>
 
                             <div>
-                              <label className="block text-xs text-rose-200/80 mb-1">
-                                Link Animasi GIF Intro (Opsional — Kosongkan untuk pakai Animasi Pita M Bawaan)
-                              </label>
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <label className="text-xs text-rose-200/80">
+                                  Animasi GIF Intro (Upload ke Drive atau Kosongkan untuk Animasi M Bawaan)
+                                </label>
+                                <label
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                                    uploadingField === "introGif"
+                                      ? "bg-rose-800/60 text-rose-200 cursor-wait"
+                                      : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                                  }`}
+                                >
+                                  <Icon name="upload" className="w-3 h-3" />
+                                  <span>
+                                    {uploadingField === "introGif" ? "Mengunggah..." : "Upload GIF"}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/gif,image/*"
+                                    disabled={Boolean(uploadingField)}
+                                    onChange={(e) =>
+                                      handleUploadSingleImage(e, "intro", "introGif", (url) =>
+                                        setBrandConfig((prev) => ({ ...prev, introGifUrl: url }))
+                                      )
+                                    }
+                                    className="hidden"
+                                  />
+                                </label>
+                              </div>
                               <input
                                 type="url"
                                 value={brandConfig.introGifUrl || ""}
@@ -3870,7 +4099,7 @@
                                     introGifUrl: e.target.value
                                   })
                                 }
-                                placeholder="https://raw.githubusercontent.com/.../intro-mara.gif"
+                                placeholder="Otomatis terisi setelah upload GIF, atau tempel link..."
                                 className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                               />
                               <p className="mt-1 text-[11px] text-rose-200/60">
@@ -3929,9 +4158,41 @@
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div>
-                                <label className="block text-xs text-rose-200/80 mb-1">
-                                  Link Foto Layar HP Slide 2 (https://...)
-                                </label>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <label className="text-xs text-rose-200/80">
+                                    Foto Layar HP Slide 2
+                                  </label>
+                                  <label
+                                    className={`px-2 py-0.5 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                                      uploadingField === "phoneScreen"
+                                        ? "bg-rose-800/60 text-rose-200 cursor-wait"
+                                        : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                                    }`}
+                                  >
+                                    <Icon name="upload" className="w-3 h-3" />
+                                    <span>
+                                      {uploadingField === "phoneScreen" ? "Mengunggah..." : "Upload"}
+                                    </span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      disabled={Boolean(uploadingField)}
+                                      onChange={(e) =>
+                                        handleUploadSingleImage(
+                                          e,
+                                          "brand",
+                                          "phoneScreen",
+                                          (url) =>
+                                            setBrandConfig((prev) => ({
+                                              ...prev,
+                                              sec2PhoneImageUrl: url
+                                            }))
+                                        )
+                                      }
+                                      className="hidden"
+                                    />
+                                  </label>
+                                </div>
                                 <div className="flex items-center gap-2">
                                   <SafeUrlImage
                                     src={brandConfig.sec2PhoneImageUrl}
@@ -3948,16 +4209,48 @@
                                         sec2PhoneImageUrl: e.target.value
                                       })
                                     }
-                                    placeholder="https://.../foto-layar-hp.jpg"
+                                    placeholder="Otomatis terisi setelah upload..."
                                     className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                                   />
                                 </div>
                               </div>
 
                               <div>
-                                <label className="block text-xs text-rose-200/80 mb-1">
-                                  Link Foto Logo Brand (Header & Footer)
-                                </label>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <label className="text-xs text-rose-200/80">
+                                    Foto Logo Brand (Header & Footer)
+                                  </label>
+                                  <label
+                                    className={`px-2 py-0.5 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                                      uploadingField === "brandLogo"
+                                        ? "bg-rose-800/60 text-rose-200 cursor-wait"
+                                        : "bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                                    }`}
+                                  >
+                                    <Icon name="upload" className="w-3 h-3" />
+                                    <span>
+                                      {uploadingField === "brandLogo" ? "Mengunggah..." : "Upload"}
+                                    </span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      disabled={Boolean(uploadingField)}
+                                      onChange={(e) =>
+                                        handleUploadSingleImage(
+                                          e,
+                                          "brand",
+                                          "brandLogo",
+                                          (url) =>
+                                            setBrandConfig((prev) => ({
+                                              ...prev,
+                                              brandLogoUrl: url
+                                            }))
+                                        )
+                                      }
+                                      className="hidden"
+                                    />
+                                  </label>
+                                </div>
                                 <div className="flex items-center gap-2">
                                   <SafeUrlImage
                                     src={brandConfig.brandLogoUrl}
@@ -3974,7 +4267,7 @@
                                         brandLogoUrl: e.target.value
                                       })
                                     }
-                                    placeholder="https://.../logo-marapos.png"
+                                    placeholder="Otomatis terisi setelah upload..."
                                     className="flex-1 px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/15 text-xs text-white"
                                   />
                                 </div>
@@ -4292,30 +4585,64 @@
                       )}
 
                       {/* ====================================================
-                          TAB 4: SINKRONISASI CLOUD (PULL & PUSH + DIAGNOSA)
+                          TAB 4: SINKRONISASI GOOGLE DRIVE (APPS SCRIPT)
                       ==================================================== */}
                       {adminTab === "sync" && (
                         <div className="max-w-xl space-y-4">
                           <div>
                             <h4 className="text-sm font-bold text-white">
-                              Status & Sinkronisasi Database Firebase
+                              Status & Sinkronisasi Google Drive (Apps Script)
                             </h4>
                             <p className="text-xs sm:text-sm text-[#C4A8B0] mt-1 leading-relaxed">
-                              Setiap perubahan otomatis tersimpan ke Firebase Firestore agar seluruh
-                              pengunjung melihat data yang sama secara real-time.
+                              Seluruh data katalog aplikasi, harga, dan pengaturan tampilan disimpan
+                              sebagai file database JSON di Google Drive Anda melalui backend Google
+                              Apps Script — tanpa menaruh API Key rahasia di kode website.
                             </p>
                           </div>
+
+                          <form
+                            onSubmit={handleSaveScriptUrl}
+                            className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/25 space-y-3"
+                          >
+                            <label className="block text-xs font-bold text-rose-200">
+                              URL Web App Google Apps Script
+                            </label>
+                            <input
+                              type="url"
+                              value={scriptUrlInput}
+                              onChange={(e) => setScriptUrlInput(e.target.value)}
+                              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                              className="w-full px-3 py-2 rounded-lg bg-[#0B0306] border border-rose-200/20 text-xs text-white font-mono"
+                            />
+                            <p className="text-[11px] text-rose-200/65 leading-relaxed">
+                              Simpan URL di sini untuk uji coba langsung. Agar semua pengunjung di
+                              perangkat lain otomatis terhubung, tempel juga URL yang sama pada baris{" "}
+                              <code className="text-rose-200">const APPS_SCRIPT_URL</code> di dalam
+                              file <code className="text-rose-200">index.html</code>.
+                            </p>
+                            <button
+                              type="submit"
+                              disabled={isSyncingNow}
+                              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                            >
+                              Simpan & Uji Koneksi
+                            </button>
+                          </form>
 
                           <div className="p-4 rounded-xl bg-[#1A070D] border border-rose-400/25 space-y-2.5 text-xs sm:text-sm">
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Status Koneksi:</span>
                               <span className="font-bold text-rose-200">
-                                {dbSynced ? "Terhubung Aktif (Real-time)" : "Belum Tersinkron"}
+                                {dbSynced
+                                  ? "Terhubung ke Google Drive"
+                                  : scriptUrl
+                                  ? "Belum Tersinkron"
+                                  : "URL Apps Script Belum Diisi"}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-rose-200/75">Project ID:</span>
-                              <span className="font-mono text-white">{NAMESPACE_ID}</span>
+                              <span className="text-rose-200/75">Penyimpanan:</span>
+                              <span className="font-mono text-white">Google Drive (Apps Script)</span>
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-rose-200/75">Sinkronisasi Terakhir:</span>
@@ -4333,7 +4660,7 @@
                           <div className="flex flex-col sm:flex-row gap-3">
                             <button
                               type="button"
-                              onClick={handlePullFromFirebase}
+                              onClick={() => handlePullFromServer()}
                               disabled={isSyncingNow}
                               className="flex-1 px-4 py-3 rounded-xl bg-[#240B14] hover:bg-[#33101C] border border-rose-400/30 text-rose-100 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                             >
@@ -4341,17 +4668,17 @@
                                 name="refresh"
                                 className={`w-4 h-4 ${isSyncingNow ? "animate-spin" : ""}`}
                               />
-                              <span>Tarik Data dari Firebase (Pull)</span>
+                              <span>Tarik Data dari Drive (Pull)</span>
                             </button>
 
                             <button
                               type="button"
-                              onClick={handlePushAllToFirebase}
+                              onClick={handlePushAllToServer}
                               disabled={isSyncingNow}
                               className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-[#9F1239] hover:from-rose-500 hover:to-[#BE123C] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <Icon name="upload" className="w-4 h-4" />
-                              <span>Kirim Data ke Firebase (Push)</span>
+                              <span>Kirim Data ke Drive (Push)</span>
                             </button>
                           </div>
                         </div>
